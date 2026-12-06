@@ -42,6 +42,12 @@ export interface ParsedRecipe {
   out: CandyVector
 }
 
+/** A problem found while parsing the picture; the UI turns it into text in the current language. */
+export interface ScreenshotWarning {
+  code: 'noCandies' | 'badRows' | 'noPanel' | 'tooManyItems' | 'noItems' | 'unsure'
+  n?: number
+}
+
 export interface ScreenshotParse {
   /** null when the «Ваши конфеты» block wasn't found. */
   inventory: CandyVector | null
@@ -52,7 +58,7 @@ export interface ScreenshotParse {
   nameBoxes: Box[]
   detections: Detection[]
   iconSize: number
-  warnings: string[]
+  warnings: ScreenshotWarning[]
   ms: number
 }
 
@@ -465,11 +471,11 @@ function columns(ds: Detection[], s: number): Detection[][] {
 const mean = (ds: Detection[], k: 'x' | 'y') => ds.reduce((a, d) => a + d[k], 0) / ds.length
 
 export function parseLayout(detections: Detection[]): Omit<ScreenshotParse, 'ms'> {
-  const warnings: string[] = []
+  const warnings: ScreenshotWarning[] = []
   const s = median(detections.map((d) => d.size))
   const result = { inventory: null as CandyVector | null, recipes: [] as ParsedRecipe[], items: [] as CandyVector[], nameBoxes: [] as Box[] }
   if (detections.length === 0) {
-    warnings.push('На картинке не найдено ни одной конфеты.')
+    warnings.push({ code: 'noCandies' })
     return { ...result, detections, iconSize: s, warnings }
   }
 
@@ -480,7 +486,7 @@ export function parseLayout(detections: Detection[]): Omit<ScreenshotParse, 'ms'
 
   const panelRows = rows(panel, s).map((r) => segments(r, s))
   const recipeRows = panelRows.filter((r) => r.length === 2)
-  if (panelRows.some((r) => r.length > 2)) warnings.push('Некоторые строки панели обменов не удалось разобрать.')
+  if (panelRows.some((r) => r.length > 2)) warnings.push({ code: 'badRows' })
 
   // «Свой рецепт» is the last row: 3 identical candies → 1 candy; its rule is fixed, so it's not imported
   const last = recipeRows[recipeRows.length - 1]
@@ -501,7 +507,7 @@ export function parseLayout(detections: Detection[]): Omit<ScreenshotParse, 'ms'
   }
   if (chain.length) result.inventory = countTypes(chain.flat())
   else if (recipeRows.length) result.inventory = zeros() // the block is there but empty
-  else warnings.push('Не найдена панель «Ваши конфеты» и рецепты — нужен скриншот всей лавки.')
+  else warnings.push({ code: 'noPanel' })
 
   // item prices: every card is a separate column, its candies may wrap to a second row
   result.items = itemCols.map((c) => countTypes(c))
@@ -513,11 +519,11 @@ export function parseLayout(detections: Detection[]): Omit<ScreenshotParse, 'ms'
     const top = Math.min(...c.map((d) => d.y))
     return { x: cx - 3.6 * s, y: top - 3.4 * s, w: 7.2 * s, h: 2.4 * s }
   })
-  if (result.items.length > 3) warnings.push(`Найдено ${result.items.length} групп цен вместо трёх — проверьте предметы.`)
-  if (result.items.length === 0) warnings.push('Цены предметов не найдены.')
+  if (result.items.length > 3) warnings.push({ code: 'tooManyItems', n: result.items.length })
+  if (result.items.length === 0) warnings.push({ code: 'noItems' })
 
   const unsure = detections.filter((d) => d.score - d.runnerUp < 0.05).length
-  if (unsure) warnings.push(`Вид ${unsure} конфет определён неуверенно — сверьте с игрой.`)
+  if (unsure) warnings.push({ code: 'unsure', n: unsure })
 
   return { ...result, detections, iconSize: s, warnings }
 }
@@ -551,7 +557,7 @@ export function cleanItemName(lines: OcrLine[]): string {
         .replace(/\s+/g, ' ')
         .trim(),
     )
-    .filter((t) => (t.match(/\p{L}/gu) ?? []).length >= 2 && !/име[её]тся/i.test(t))
+    .filter((t) => (t.match(/\p{L}/gu) ?? []).length >= 2 && !/име[её]тся|already\s+owned/i.test(t))
   return kept
     .join(' ')
     .replace(/^набор\s+/i, '')

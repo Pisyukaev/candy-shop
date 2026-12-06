@@ -3,14 +3,15 @@ import { computed, ref, watch } from 'vue'
 import CandyRow from './CandyRow.vue'
 import StepList from './StepList.vue'
 import { covers, deficit, total } from '../domain/candies'
-import { afterExchangesText, exchangesText, plural } from '../domain/format'
 import type { PlanStep } from '../domain/types'
 import { applyStep, priorityItem, state } from '../store'
 import { useSolver } from '../composables/useSolver'
+import { itemLabel, t } from '../i18n'
 
 const { result, running } = useSolver()
 
 const item = computed(() => priorityItem())
+const name = computed(() => (item.value ? itemLabel(item.value.name, state.items.indexOf(item.value)) : ''))
 const cost = computed(() => item.value?.cost ?? [])
 const readyNow = computed(() => !!item.value && covers(state.inventory, cost.value))
 const missingNow = computed(() => deficit(state.inventory, cost.value))
@@ -24,7 +25,6 @@ const finalCandies = computed(() => {
   return p.length ? p[p.length - 1].after : state.inventory
 })
 const leftoverAfter = computed(() => finalCandies.value.map((n, t) => Math.max(0, n - cost.value[t])))
-const candiesText = (n: number) => `${n} ${plural(n, 'конфеты', 'конфет', 'конфет')}`
 
 function done(step: PlanStep) {
   applyStep(step)
@@ -32,7 +32,7 @@ function done(step: PlanStep) {
 
 function buyNow() {
   if (!item.value) return
-  if (!confirm(`Отметить «${item.value.name}» как полученный? Конфеты будут списаны, слот очистится.`)) return
+  if (!confirm(t().confirmBought(name.value))) return
   applyStep({ kind: 'buy', itemId: item.value.id, cost: item.value.cost.slice(), after: [] })
 }
 </script>
@@ -40,22 +40,22 @@ function buyNow() {
 <template>
   <section v-if="item" id="priority" class="plan goal">
     <i class="rivet rivet--tl" /><i class="rivet rivet--tr" /><i class="rivet rivet--bl" /><i class="rivet rivet--br" />
-    <h2 class="wood-title">★ {{ item.name }}</h2>
+    <h2 class="wood-title">★ {{ name }}</h2>
 
     <template v-if="readyNow">
-      <p class="goal__verdict status--can">✔ Конфет уже хватает — можно обменивать!</p>
-      <p class="goal__line"><button class="btn-mini" @click="buyNow">✔ обменял в игре</button></p>
+      <p class="goal__verdict status--can">{{ t().readyNow }}</p>
+      <p class="goal__line"><button class="btn-mini" @click="buyNow">{{ t().boughtInGame }}</button></p>
     </template>
 
     <template v-else-if="g">
       <p v-if="g.reachable" class="goal__verdict status--can">
-        ✔ Можно собрать за <b>{{ exchangesText(g.exchanges) }}</b>
+        {{ t().canCollect }} <b>{{ t().exchanges(g.exchanges) }}</b>
       </p>
       <template v-else>
-        <p class="goal__verdict status--no">✘ Полностью собрать сейчас нельзя</p>
-        <p class="goal__line">Сейчас не хватает: <CandyRow :model-value="missingNow" :size="26" /></p>
+        <p class="goal__verdict status--no">{{ t().cannotCollect }}</p>
+        <p class="goal__line">{{ t().missingNow }} <CandyRow :model-value="missingNow" :size="26" /></p>
         <template v-if="g.path.length">
-          <p v-if="g.options.length > 1" class="goal__line">Выберите вариант — меньше обменов или ближе к цели:</p>
+          <p v-if="g.options.length > 1" class="goal__line">{{ t().pickOption }}</p>
           <div v-if="g.options.length > 1" class="goal__options">
             <button
               v-for="(o, i) in g.options"
@@ -64,27 +64,27 @@ function buyNow() {
               :class="{ 'goal-option--on': i === sel }"
               @click="sel = i"
             >
-              <b>{{ o.exchanges ? exchangesText(o.exchanges) : 'без обменов' }}</b>
-              <span>не хватит {{ candiesText(total(o.missing)) }}</span>
+              <b>{{ o.exchanges ? t().exchanges(o.exchanges) : t().noExchanges }}</b>
+              <span>{{ t().willMiss(t().candiesShort(total(o.missing))) }}</span>
             </button>
           </div>
           <p class="goal__line">
-            {{ opt!.exchanges ? `После ${afterExchangesText(opt!.exchanges)} не хватит только:` : 'Без обменов не хватает:' }}
+            {{ opt!.exchanges ? t().afterExchanges(opt!.exchanges) : t().missingNoExchanges }}
             <CandyRow :model-value="opt!.missing" :size="26" />
           </p>
         </template>
-        <p v-else class="goal__line">Обмены не приближают к цели — нужно добыть ещё конфет в играх.</p>
+        <p v-else class="goal__line">{{ t().noProgress }}</p>
       </template>
 
       <StepList :steps="opt!.path" @done="done" />
 
       <p v-if="opt!.path.length" class="plan__left">
-        {{ g.reachable ? 'После обмена на предмет останется:' : 'После этих обменов у вас будет:' }}
-        <CandyRow :model-value="g.reachable ? leftoverAfter : finalCandies" :size="24" empty="ничего" />
+        {{ g.reachable ? t().afterBuy : t().afterExchangesHave }}
+        <CandyRow :model-value="g.reachable ? leftoverAfter : finalCandies" :size="24" :empty="t().nothing" />
       </p>
-      <p v-if="!g.complete" class="hint status--reach">Поиск упёрся в лимит — увеличьте «Макс. обменов» в настройках.</p>
+      <p v-if="!g.complete" class="hint status--reach">{{ t().limitHit }}</p>
     </template>
 
-    <p v-else class="hint">{{ running ? 'Считаю…' : 'Нажмите «Рассчитать».' }}</p>
+    <p v-else class="hint">{{ running ? t().calculating : t().pressCalculate }}</p>
   </section>
 </template>

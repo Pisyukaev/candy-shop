@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import CandyIcon from './CandyIcon.vue'
 import { CANDY_TYPES, K } from '../domain/candies'
 import { state } from '../store'
+import { candyName } from '../i18n'
 
 /** Game-styled candy dropdown: shows `count` icons of the chosen candy, opens a list with candy pictures. */
 const props = withDefaults(
@@ -77,7 +78,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
     <button
       type="button"
       class="select-box"
-      :aria-label="`${label}: ${CANDY_TYPES[modelValue].name}`"
+      :aria-label="`${label}: ${candyName(CANDY_TYPES[modelValue].id)}`"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-controls="listId"
@@ -100,8 +101,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
       <li
         v-if="!isDisabled(t)"
         role="option"
-        :title="c.name"
-        :aria-label="c.name"
+        :title="candyName(c.id)"
+        :aria-label="candyName(c.id)"
         class="candy-select__option"
         :class="{
           'candy-select__option--active': t === active,

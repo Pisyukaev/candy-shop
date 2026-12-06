@@ -5,6 +5,7 @@ import { covers, total } from '../domain/candies'
 import type { Recipe } from '../domain/types'
 import { applyStep, state } from '../store'
 import { editing } from '../ui'
+import { t } from '../i18n'
 
 const props = defineProps<{ recipe: Recipe; index: number; usedInPlan: number }>()
 const emit = defineEmits<{ remove: [] }>()
@@ -27,25 +28,25 @@ function apply() {
 
 <template>
   <div class="recipe" :class="{ 'recipe--lit': affordable, 'recipe--off': !recipe.enabled }">
-    <CandyRow v-model="recipe.in" class="recipe__side recipe__side--in" :have="state.inventory" :editable="editing" empty="пусто" />
+    <CandyRow v-model="recipe.in" class="recipe__side recipe__side--in" :have="state.inventory" :editable="editing" :empty="t().empty" />
     <button
       class="arrow-btn"
       :class="{ 'arrow-btn--lit': affordable }"
       :disabled="!affordable"
-      :title="affordable ? 'Сделать этот обмен (обновит ваши конфеты)' : 'Не хватает конфет'"
+      :title="affordable ? t().doExchangeLong : t().notEnough"
       @click="apply"
     >
       <span />
     </button>
-    <CandyRow v-model="recipe.out" class="recipe__side" :editable="editing" empty="пусто" />
-    <span v-if="usedInPlan && !editing" class="recipe__plan" :title="`Используется в лучшем плане ${usedInPlan} раз`">×{{ usedInPlan }}</span>
+    <CandyRow v-model="recipe.out" class="recipe__side" :editable="editing" :empty="t().empty" />
+    <span v-if="usedInPlan && !editing" class="recipe__plan" :title="t().usedInPlan(usedInPlan)">×{{ usedInPlan }}</span>
     <div v-if="editing" class="recipe__edit">
-      <span class="recipe__num">Рецепт {{ index + 1 }}</span>
-      <label class="check"><input v-model="recipe.enabled" type="checkbox" /> активен</label>
-      <label title="Сколько раз ещё можно использовать. 0 = без ограничений">
-        лимит <input v-model.number="recipe.limit" class="field field--num" type="number" min="0" max="20" />
+      <span class="recipe__num">{{ t().recipeN(index + 1) }}</span>
+      <label class="check"><input v-model="recipe.enabled" type="checkbox" /> {{ t().active }}</label>
+      <label :title="t().recipeLimitTitle">
+        {{ t().limit }} <input v-model.number="recipe.limit" class="field field--num" type="number" min="0" max="20" />
       </label>
-      <button class="btn-link btn-link--danger" @click="emit('remove')">удалить</button>
+      <button class="btn-link btn-link--danger" @click="emit('remove')">{{ t().delete }}</button>
     </div>
   </div>
 </template>

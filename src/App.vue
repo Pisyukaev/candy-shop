@@ -10,6 +10,7 @@ import logo from './assets/ui/logo.webp'
 import { hadSavedState, replaceState, resetState, state } from './store'
 import { clearSharedHash, decodeState, sharedData, shareUrl } from './share'
 import { editing } from './ui'
+import { locale, setLocale, t } from './i18n'
 import { useSolver } from './composables/useSolver'
 
 const { result } = useSolver()
@@ -77,9 +78,9 @@ async function share() {
   }
   try {
     await navigator.clipboard.writeText(url)
-    note('Ссылка скопирована')
+    note(t().linkCopied)
   } catch {
-    prompt('Скопируйте ссылку:', url)
+    prompt(t().copyLinkPrompt, url)
   }
 }
 
@@ -90,13 +91,13 @@ async function loadShared() {
   clearSharedHash()
   const parsed = await decodeState(data)
   if (!parsed) {
-    alert('Ссылка повреждена — не удалось прочитать данные калькулятора.')
+    alert(t().linkBroken)
     return
   }
-  if (askBeforeLoading && !confirm('Открыть данные из ссылки? Ваши текущие конфеты, рецепты и предметы будут заменены.')) return
+  if (askBeforeLoading && !confirm(t().confirmLoadShared)) return
   askBeforeLoading = true
   replaceState(parsed)
-  note('Данные из ссылки загружены')
+  note(t().sharedLoaded)
 }
 
 onMounted(() => {
@@ -118,7 +119,7 @@ onBeforeUnmount(() => {
 })
 
 function reset() {
-  if (confirm('Вернуть конфеты, рецепты и предметы к значениям по умолчанию?')) resetState()
+  if (confirm(t().confirmReset)) resetState()
 }
 </script>
 
@@ -127,31 +128,34 @@ function reset() {
     <header class="top">
       <img class="top__logo" :src="logo" alt="Dark Carnival" />
       <div class="top__titles">
-        <h1 class="title">Карнавальная лавка конфет</h1>
-        <p class="subtitle">Укажите цены до трёх предметов и свои конфеты — калькулятор найдёт самый выгодный обмен.</p>
+        <h1 class="title">{{ t().title }}</h1>
+        <p class="subtitle">{{ t().subtitle }}</p>
         <p class="paste-hint">
-          Совет: сделайте скриншот лавки в игре и нажмите здесь <kbd>Ctrl</kbd>+<kbd>V</kbd> — всё заполнится само.
+          {{ t().pasteHintBefore }} <kbd>Ctrl</kbd>+<kbd>V</kbd> {{ t().pasteHintAfter }}
         </p>
       </div>
       <nav class="toolbar">
-        <button class="tool-btn" :class="{ 'tool-btn--on': editing }" title="Изменить рецепты недели и настройки" @click="editing = !editing">
-          {{ editing ? '✔ Готово' : '✎ Рецепты' }}
+        <button class="tool-btn" :class="{ 'tool-btn--on': editing }" :title="t().recipesBtnTitle" @click="editing = !editing">
+          {{ editing ? t().doneBtn : t().recipesBtn }}
         </button>
-        <button class="tool-btn" title="Распознать скриншот лавки из игры (можно просто нажать Ctrl+V или перетащить картинку)" @click="shotInput?.click()">
-          Скриншот
+        <button class="tool-btn" :title="t().screenshotBtnTitle" @click="shotInput?.click()">
+          {{ t().screenshotBtn }}
         </button>
-        <button class="tool-btn" title="Скопировать ссылку на страницу с вашими конфетами, рецептами и предметами" @click="share">
-          Поделиться
+        <button class="tool-btn" :title="t().shareBtnTitle" @click="share">
+          {{ t().shareBtn }}
         </button>
-        <button class="tool-btn" title="Сбросить к значениям по умолчанию" @click="reset">Сброс</button>
+        <button class="tool-btn" :title="t().resetBtnTitle" @click="reset">{{ t().resetBtn }}</button>
+        <button class="tool-btn tool-btn--lang" :title="t().langBtnTitle" :lang="locale === 'ru' ? 'en' : 'ru'" @click="setLocale(locale === 'ru' ? 'en' : 'ru')">
+          {{ locale === 'ru' ? 'EN' : 'RU' }}
+        </button>
         <input ref="shotInput" type="file" accept="image/*" hidden @change="pickScreenshot" />
       </nav>
     </header>
 
     <main class="layout">
       <div class="layout__left">
-        <h2 class="section-title">Что хочу получить</h2>
-        <p class="section-sub">Сколько конфет «стоит» каждый предмет. ★ — предмет, ради которого обмены считаются в первую очередь.</p>
+        <h2 class="section-title">{{ t().wantedTitle }}</h2>
+        <p class="section-sub">{{ t().wantedSub }}</p>
         <div class="slots-row">
           <WantedSlot
             v-for="(it, i) in state.items"
@@ -170,15 +174,11 @@ function reset() {
     </main>
 
     <ScreenshotImport />
-    <div v-if="dragging" class="drop-hint">Отпустите скриншот лавки</div>
+    <div v-if="dragging" class="drop-hint">{{ t().dropHint }}</div>
     <Transition name="toast">
       <div v-if="shareNote" class="toast" role="status">{{ shareNote }}</div>
     </Transition>
 
-    <footer class="foot">
-      Скриншот лавки из игры можно вставить на страницу (Ctrl+V) или перетащить — конфеты, рецепты и цены заполнятся сами.
-      «✎ Рецепты» — поменять рецепты недели, вместимость котла и глубину поиска. Данные хранятся в вашем браузере.
-      Картинки — Valve / Dota 2, получены через API Liquipedia. Фанатский инструмент, не связан с Valve.
-    </footer>
+    <footer class="foot">{{ t().footer }}</footer>
   </div>
 </template>

@@ -3,10 +3,10 @@ import { computed } from 'vue'
 import CandyStepper from './CandyStepper.vue'
 import CandyRow from './CandyRow.vue'
 import { CANDY_TYPES, covers, deficit, total, zeros } from '../domain/candies'
-import { exchangesText } from '../domain/format'
 import type { ItemReachability, WantedItem } from '../domain/types'
 import { state } from '../store'
 import { focusedItemId } from '../ui'
+import { t } from '../i18n'
 
 const props = defineProps<{ item: WantedItem; index: number; reach?: ItemReachability; complete: boolean; inPlan: boolean }>()
 
@@ -15,10 +15,10 @@ const hasCost = computed(() => total(props.item.cost) > 0)
 const missing = computed(() => deficit(state.inventory, props.item.cost))
 
 const status = computed(() => {
-  if (!hasCost.value) return { cls: 'off', text: 'Укажите цену в конфетах' }
-  if (covers(state.inventory, props.item.cost)) return { cls: 'can', text: 'Хватает уже сейчас' }
-  if (props.reach?.reachable) return { cls: 'reach', text: `Достижимо за ${exchangesText(props.reach.exchanges ?? 0)}` }
-  return { cls: 'no', text: props.complete ? 'Недостижимо обменами' : 'Не найдено в пределах лимита' }
+  if (!hasCost.value) return { cls: 'off', text: t().statusNoCost }
+  if (covers(state.inventory, props.item.cost)) return { cls: 'can', text: t().statusCan }
+  if (props.reach?.reachable) return { cls: 'reach', text: t().statusReach(t().exchanges(props.reach.exchanges ?? 0)) }
+  return { cls: 'no', text: props.complete ? t().statusNo : t().statusNoLimit }
 })
 
 function setCount(t: number, n: number) {
@@ -40,22 +40,22 @@ function showPath() {
 
 <template>
   <article class="slot-card" :class="[`slot-card--${status.cls}`, { 'slot-card--prio': isPriority }]">
-    <span v-if="isPriority" class="slot-card__ribbon">★ Приоритет</span>
+    <span v-if="isPriority" class="slot-card__ribbon">{{ t().priority }}</span>
     <header class="slot-card__head">
-      <input v-model="item.name" class="slot-card__name" :placeholder="`Предмет ${index + 1}`" maxlength="60" />
+      <input v-model="item.name" class="slot-card__name" :placeholder="t().itemN(index + 1)" maxlength="60" />
       <button
         type="button"
         class="prio-btn"
         :class="{ 'prio-btn--on': isPriority }"
         :disabled="!hasCost && !isPriority"
         :aria-pressed="isPriority"
-        :aria-label="isPriority ? 'Снять приоритет' : 'Сделать приоритетом'"
+        :aria-label="isPriority ? t().unsetPriority : t().setPriority"
         :title="
           isPriority
-            ? 'Снять приоритет'
+            ? t().unsetPriority
             : hasCost
-              ? 'Сделать приоритетом: обмены в первую очередь считаются для этого предмета'
-              : 'Сначала укажите цену'
+              ? t().setPriorityTitle
+              : t().costFirst
         "
         @click="togglePriority"
       >
@@ -86,14 +86,14 @@ function showPath() {
     <footer class="slot-card__foot">
       <span class="slot-card__status" :class="`status--${status.cls}`">
         {{ status.text }}
-        <span v-if="inPlan" class="slot-card__inplan">в плане</span>
+        <span v-if="inPlan" class="slot-card__inplan">{{ t().inPlan }}</span>
       </span>
       <span v-if="status.cls === 'no' && hasCost" class="slot-card__missing">
-        не хватает <CandyRow :model-value="missing" :size="18" />
+        {{ t().missing }} <CandyRow :model-value="missing" :size="18" />
       </span>
       <span class="slot-card__actions">
-        <button v-if="status.cls === 'reach' && !isPriority" class="btn-link" @click="showPath">путь</button>
-        <button v-if="hasCost" class="btn-link btn-link--danger" @click="item.cost = zeros()">очистить</button>
+        <button v-if="status.cls === 'reach' && !isPriority" class="btn-link" @click="showPath">{{ t().path }}</button>
+        <button v-if="hasCost" class="btn-link btn-link--danger" @click="item.cost = zeros()">{{ t().clear }}</button>
       </span>
     </footer>
   </article>

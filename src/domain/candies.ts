@@ -7,17 +7,16 @@ import type { CandyVector } from './types'
 
 export interface CandyType {
   id: string
-  name: string
   icon: string
 }
 
 /** Order matters: every CandyVector is indexed by this list. */
 export const CANDY_TYPES: readonly CandyType[] = [
-  { id: 'nut', name: 'Гайка', icon: nut },
-  { id: 'gear', name: 'Шестерёнка', icon: gear },
-  { id: 'bolt', name: 'Болт', icon: bolt },
-  { id: 'spring', name: 'Пружина', icon: spring },
-  { id: 'stone', name: 'Камень', icon: stone },
+  { id: 'nut', icon: nut },
+  { id: 'gear', icon: gear },
+  { id: 'bolt', icon: bolt },
+  { id: 'spring', icon: spring },
+  { id: 'stone', icon: stone },
 ]
 
 export const K = CANDY_TYPES.length

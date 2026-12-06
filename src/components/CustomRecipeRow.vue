@@ -5,6 +5,7 @@ import { K, total } from '../domain/candies'
 import { applyStep, state } from '../store'
 import { CUSTOM_IN, CUSTOM_OUT } from '../domain/defaults'
 import { editing } from '../ui'
+import { t } from '../i18n'
 
 const from = ref(0)
 const to = ref(1)
@@ -32,21 +33,21 @@ function apply() {
 
 <template>
   <div class="custom" :class="{ 'custom--off': !state.custom.enabled }">
-    <CandySelect v-model="from" label="Что отдать" :count="CUSTOM_IN" dim-by-inventory />
+    <CandySelect v-model="from" :label="t().give" :count="CUSTOM_IN" dim-by-inventory />
     <button
       class="arrow-btn arrow-btn--box"
       :class="{ 'arrow-btn--lit': affordable }"
       :disabled="!affordable"
-      title="Сделать этот обмен"
+      :title="t().doExchange"
       @click="apply"
     >
       <span />
     </button>
-    <CandySelect v-model="to" label="Что получить" :count="CUSTOM_OUT" :disabled-value="from" />
+    <CandySelect v-model="to" :label="t().get" :count="CUSTOM_OUT" :disabled-value="from" />
   </div>
   <div v-if="editing" class="custom__edit">
-    <label class="check"><input v-model="state.custom.enabled" type="checkbox" /> активен</label>
-    <label title="0 = без ограничений">лимит <input v-model.number="state.custom.limit" class="field field--num" type="number" min="0" max="20" /></label>
+    <label class="check"><input v-model="state.custom.enabled" type="checkbox" /> {{ t().active }}</label>
+    <label :title="t().limitTitle">{{ t().limit }} <input v-model.number="state.custom.limit" class="field field--num" type="number" min="0" max="20" /></label>
   </div>
-  <p class="hint">3 одинаковые конфеты → 1 любая другая. Калькулятор сам перебирает все варианты.</p>
+  <p class="hint">{{ t().customHint }}</p>
 </template>

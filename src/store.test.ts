@@ -19,6 +19,14 @@ describe('store', () => {
     expect('goal' in s).toBe(false)
   })
 
+  it('drops old "Предмет N" placeholder names so they follow the language', () => {
+    const old = defaultState()
+    old.items[0].name = 'Предмет 1'
+    old.items[1].name = 'Предмет с именем'
+    const s = parseState(old)!
+    expect(s.items.map((i) => i.name)).toEqual(['', 'Предмет с именем', old.items[2].name])
+  })
+
   it('rejects junk', () => {
     expect(parseState({ version: 2, inventory: 'x' })).toBeNull()
     expect(parseState(null)).toBeNull()

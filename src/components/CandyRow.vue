@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import CandyIcon from './CandyIcon.vue'
 import { CANDY_TYPES } from '../domain/candies'
+import { candyName, t } from '../i18n'
 import type { CandyVector } from '../domain/types'
 
 const props = withDefaults(
@@ -39,7 +40,7 @@ function change(t: number, d: number) {
         <button
           v-if="editable"
           class="candy-row__remove"
-          :title="`Убрать: ${CANDY_TYPES[u.t].name}`"
+          :title="t().remove(candyName(CANDY_TYPES[u.t].id))"
           @click="change(u.t, -1)"
         >
           <CandyIcon :type="u.t" :size="size" :dim="u.dim" />
@@ -50,13 +51,13 @@ function change(t: number, d: number) {
     </span>
     <span v-if="editable" class="palette">
       <button
-        v-for="(c, t) in CANDY_TYPES"
+        v-for="(c, k) in CANDY_TYPES"
         :key="c.id"
         class="palette__btn"
-        :title="`Добавить: ${c.name}`"
-        @click="change(t, 1)"
+        :title="t().add(candyName(c.id))"
+        @click="change(k, 1)"
       >
-        <CandyIcon :type="t" :size="18" />
+        <CandyIcon :type="k" :size="18" />
       </button>
     </span>
   </div>

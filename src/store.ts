@@ -18,8 +18,9 @@ export function parseState(raw: unknown): AppState | null {
   if (!s.items.every((i) => isVector(i.cost) && typeof i.name === 'string')) return null
   const items: WantedItem[] = s.items
     .slice(0, ITEM_SLOTS)
-    .map((i, n) => ({ id: i.id || uid(), name: i.name || `Предмет ${n + 1}`, cost: i.cost }))
-  while (items.length < ITEM_SLOTS) items.push(emptyItem(items.length))
+    // "Предмет 1" placeholders of older versions become empty: shown as "Item N" in the current language
+    .map((i) => ({ id: i.id || uid(), name: /^Предмет \d+$/.test(i.name) ? '' : i.name, cost: i.cost }))
+  while (items.length < ITEM_SLOTS) items.push(emptyItem())
   const priorityId = items.some((i) => i.id === s.priorityId) ? (s.priorityId as string) : null
   return {
     version: 2,
@@ -155,7 +156,7 @@ export function applyScreenshot(data: ScreenshotData) {
       const name = data.names?.[i]?.trim()
       // the same price (and name, if it was read) most likely means the same item — keep it and its priority
       if (old && sameVector(old.cost, cost) && (!name || name === old.name)) return old
-      return { ...emptyItem(i), cost, ...(name ? { name } : {}) }
+      return { ...emptyItem(), cost, ...(name ? { name } : {}) }
     })
     if (!state.items.some((i) => i.id === state.priorityId)) state.priorityId = null
   }

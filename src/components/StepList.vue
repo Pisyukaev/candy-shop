@@ -2,15 +2,19 @@
 import CandyRow from './CandyRow.vue'
 import type { PlanStep } from '../domain/types'
 import { state } from '../store'
+import { itemLabel, t } from '../i18n'
 
 defineProps<{ steps: PlanStep[] }>()
 const emit = defineEmits<{ done: [PlanStep] }>()
 
-const itemName = (id: string) => state.items.find((i) => i.id === id)?.name ?? 'Предмет'
+const itemName = (id: string) => {
+  const i = state.items.findIndex((it) => it.id === id)
+  return i >= 0 ? itemLabel(state.items[i].name, i) : t().item
+}
 const recipeName = (id: string) => {
-  if (id === 'custom') return 'Свой рецепт'
+  if (id === 'custom') return t().customRecipe
   const i = state.recipes.findIndex((r) => r.id === id)
-  return i >= 0 ? `Рецепт ${i + 1}` : 'Рецепт'
+  return i >= 0 ? t().recipeN(i + 1) : t().recipe
 }
 </script>
 
@@ -25,13 +29,13 @@ const recipeName = (id: string) => {
         <CandyRow :model-value="s.out" :size="28" />
       </template>
       <template v-else>
-        <span class="step__label step__label--buy">Обменять</span>
+        <span class="step__label step__label--buy">{{ t().exchangeItem }}</span>
         <b class="step__item">{{ itemName(s.itemId) }}</b>
         <CandyRow :model-value="s.cost" :size="24" />
       </template>
-      <span class="step__after" title="Конфеты после шага"><CandyRow :model-value="s.after" :size="16" empty="0" /></span>
-      <button v-if="i === 0" class="btn-mini" title="Я сделал этот шаг в игре — обновить конфеты" @click="emit('done', s)">
-        ✔ сделал
+      <span class="step__after" :title="t().afterStep"><CandyRow :model-value="s.after" :size="16" empty="0" /></span>
+      <button v-if="i === 0" class="btn-mini" :title="t().didStepTitle" @click="emit('done', s)">
+        {{ t().didStep }}
       </button>
     </li>
   </ol>

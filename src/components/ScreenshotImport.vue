@@ -4,6 +4,7 @@ import CandyRow from './CandyRow.vue'
 import { CANDY_TYPES, total } from '../domain/candies'
 import { closeScreenshotImport, screenshotImport } from '../composables/useScreenshotImport'
 import { applyScreenshot } from '../store'
+import { candyName, t } from '../i18n'
 
 const imp = screenshotImport
 const result = computed(() => imp.value?.result)
@@ -50,17 +51,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <div v-if="imp" class="shot" role="dialog" aria-modal="true" aria-label="Распознавание скриншота" @click.self="closeScreenshotImport">
+  <div v-if="imp" class="shot" role="dialog" aria-modal="true" :aria-label="t().shotDialog" @click.self="closeScreenshotImport">
     <div class="shot__box">
       <header class="shot__head">
-        <h2 class="shot__title">Скриншот лавки</h2>
-        <button class="shot__close" title="Закрыть (Esc)" @click="closeScreenshotImport">✕</button>
+        <h2 class="shot__title">{{ t().shotTitle }}</h2>
+        <button class="shot__close" :title="t().close" @click="closeScreenshotImport">✕</button>
       </header>
 
       <div class="shot__body">
         <figure class="shot__pic">
           <div class="shot__frame">
-          <img :src="imp.preview" alt="Скриншот" />
+          <img :src="imp.preview" :alt="t().screenshot" />
           <svg v-if="result && imp.width" class="shot__marks" :viewBox="`0 0 ${imp.width} ${imp.height}`" preserveAspectRatio="none">
             <rect
               v-for="(d, i) in result.detections"
@@ -73,35 +74,35 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               :stroke="FRAME[d.type]"
               :stroke-dasharray="d.score - d.runnerUp < 0.05 ? '4 3' : undefined"
             >
-              <title>{{ CANDY_TYPES[d.type].name }} · {{ Math.round(d.score * 100) }}%</title>
+              <title>{{ candyName(CANDY_TYPES[d.type].id) }} · {{ Math.round(d.score * 100) }}%</title>
             </rect>
           </svg>
           </div>
           <figcaption v-if="result">
-            Рамки — найденные конфеты, цвет — вид. Найдено {{ result.detections.length }} за {{ (result.ms / 1000).toFixed(1) }} с.
+            {{ t().shotCaption(result.detections.length, (result.ms / 1000).toFixed(1)) }}
           </figcaption>
         </figure>
 
         <section class="shot__data">
-          <p v-if="imp.status === 'reading'" class="shot__status">Ищу конфеты на картинке…</p>
+          <p v-if="imp.status === 'reading'" class="shot__status">{{ t().shotReading }}</p>
           <p v-else-if="imp.status === 'error'" class="shot__status status--no">{{ imp.error }}</p>
 
           <template v-if="result">
             <ul v-if="result.warnings.length" class="shot__warn">
-              <li v-for="w in result.warnings" :key="w">{{ w }}</li>
+              <li v-for="w in result.warnings" :key="w.code">{{ t().warning(w) }}</li>
             </ul>
 
             <label class="shot__part" :class="{ 'shot__part--off': !useInventory }">
               <input v-model="useInventory" type="checkbox" :disabled="!result.inventory" />
-              <span class="shot__label">Ваши конфеты</span>
-              <CandyRow v-if="result.inventory" :model-value="result.inventory" :size="24" empty="пусто" />
-              <span v-else class="shot__none">не найдены</span>
+              <span class="shot__label">{{ t().yourCandies }}</span>
+              <CandyRow v-if="result.inventory" :model-value="result.inventory" :size="24" :empty="t().empty" />
+              <span v-else class="shot__none">{{ t().notFound }}</span>
             </label>
 
             <label class="shot__part" :class="{ 'shot__part--off': !useRecipes }">
               <input v-model="useRecipes" type="checkbox" :disabled="!result.recipes.length" />
-              <span class="shot__label">Рецепты недели</span>
-              <span v-if="!result.recipes.length" class="shot__none">не найдены</span>
+              <span class="shot__label">{{ t().weekRecipes }}</span>
+              <span v-if="!result.recipes.length" class="shot__none">{{ t().notFound }}</span>
             </label>
             <ol v-if="result.recipes.length" class="shot__list" :class="{ 'shot__part--off': !useRecipes }">
               <li v-for="(r, i) in result.recipes" :key="i">
@@ -113,8 +114,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
             <label class="shot__part" :class="{ 'shot__part--off': !useItems }">
               <input v-model="useItems" type="checkbox" :disabled="!result.items.length" />
-              <span class="shot__label">Предметы</span>
-              <span v-if="!result.items.length" class="shot__none">не найдены</span>
+              <span class="shot__label">{{ t().itemsLabel }}</span>
+              <span v-if="!result.items.length" class="shot__none">{{ t().notFound }}</span>
             </label>
             <ol v-if="result.items.length" class="shot__list" :class="{ 'shot__part--off': !useItems }">
               <li v-for="(c, i) in result.items.slice(0, 3)" :key="i" class="shot__item">
@@ -122,26 +123,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                   v-if="imp.namesStatus === 'done'"
                   v-model="names[i]"
                   class="shot__name"
-                  :placeholder="`Предмет ${i + 1}`"
-                  :aria-label="`Название предмета ${i + 1}`"
+                  :placeholder="t().itemN(i + 1)"
+                  :aria-label="t().itemNameN(i + 1)"
                 />
                 <span v-else class="shot__name shot__name--wait">
-                  {{ imp.namesStatus === 'error' ? 'название не прочитано' : 'читаю название…' }}
+                  {{ imp.namesStatus === 'error' ? t().nameNotRead : t().readingName }}
                 </span>
                 <CandyRow :model-value="c" :size="22" empty="—" />
               </li>
             </ol>
             <p class="shot__hint">
-              «Свой рецепт» и ограничения рецептов не меняются. Названия прочитаны автоматически — поправьте, если
-              есть опечатки. При первом распознавании загружается модуль чтения текста (несколько мегабайт).
+              {{ t().shotHint }}
             </p>
           </template>
         </section>
       </div>
 
       <footer class="shot__foot">
-        <button class="tool-btn" @click="closeScreenshotImport">Отмена</button>
-        <button class="tool-btn tool-btn--on" :disabled="!result || nothing" @click="apply">Применить</button>
+        <button class="tool-btn" @click="closeScreenshotImport">{{ t().cancel }}</button>
+        <button class="tool-btn tool-btn--on" :disabled="!result || nothing" @click="apply">{{ t().apply }}</button>
       </footer>
     </div>
   </div>

@@ -7,7 +7,8 @@ export const CUSTOM_OUT = 1
 
 export const uid = (): string => Math.random().toString(36).slice(2, 10)
 
-export const emptyItem = (i: number): WantedItem => ({ id: uid(), name: `Предмет ${i + 1}`, cost: vec({}) })
+/** An empty name is shown as "Item N" in the current language. */
+export const emptyItem = (): WantedItem => ({ id: uid(), name: '', cost: vec({}) })
 
 /** Week of the screenshot the app was built from. */
 export function defaultState(): AppState {

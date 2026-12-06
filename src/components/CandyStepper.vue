@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import CandyIcon from './CandyIcon.vue'
 import { CANDY_TYPES } from '../domain/candies'
+import { candyName, t } from '../i18n'
 
 /** Candy counter: big ▲/▼ buttons around the candy, count shown on the icon like a stack in the game inventory. */
 const props = withDefaults(
@@ -17,7 +18,7 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ 'update:modelValue': [number] }>()
 
-const name = computed(() => CANDY_TYPES[props.type].name)
+const name = computed(() => candyName(CANDY_TYPES[props.type].id))
 const set = (v: number) => emit('update:modelValue', Math.max(0, Math.min(props.max, v)))
 </script>
 
@@ -27,7 +28,7 @@ const set = (v: number) => emit('update:modelValue', Math.max(0, Math.min(props.
       type="button"
       class="stepper__btn stepper__btn--up"
       :disabled="modelValue >= max"
-      :aria-label="`Добавить: ${name}`"
+      :aria-label="t().add(name)"
       @click="set(modelValue + 1)"
     >
       <span />
@@ -42,7 +43,7 @@ const set = (v: number) => emit('update:modelValue', Math.max(0, Math.min(props.
       type="button"
       class="stepper__btn stepper__btn--down"
       :disabled="!modelValue"
-      :aria-label="`Убрать: ${name}`"
+      :aria-label="t().remove(name)"
       @click="set(modelValue - 1)"
     >
       <span />

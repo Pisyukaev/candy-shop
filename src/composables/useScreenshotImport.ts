@@ -4,6 +4,7 @@ import reference2 from '../assets/reference/shop-screenshot-2.webp'
 import ScreenshotWorker from '../workers/screenshot.worker?worker'
 import type { Raster, ScreenshotParse } from '../domain/screenshot'
 import { readItemNames } from './itemNames'
+import { t } from '../i18n'
 
 export interface ScreenshotImport {
   status: 'reading' | 'done' | 'error'
@@ -76,12 +77,12 @@ export async function readScreenshot(blob: Blob) {
         readNames(id, shot, e.data.result!)
       }
     }
-    worker.onerror = () => fail('Ошибка при распознавании.')
+    worker.onerror = () => fail(t().shotError)
     // the references are copied into the worker once; it keeps the prepared templates
     // not transferred: the picture is still needed here to read the item names
     worker.postMessage({ id, shot, references: firstUse ? refs : undefined })
   } catch {
-    fail('Не удалось открыть картинку.')
+    fail(t().shotOpenError)
   }
 }
 

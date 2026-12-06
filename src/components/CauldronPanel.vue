@@ -8,6 +8,7 @@ import cauldron from '../assets/ui/cauldron.webp'
 import { CANDY_TYPES, total, zeros } from '../domain/candies'
 import { addRecipe, state } from '../store'
 import { editing } from '../ui'
+import { candyName, t } from '../i18n'
 import { useSolver } from '../composables/useSolver'
 
 const { result, running, runSolver } = useSolver()
@@ -45,20 +46,20 @@ const change = (t: number, d: number) => {
       <img class="cauldron__pot" :src="cauldron" alt="" />
       <div class="cauldron__count">
         <strong>{{ count }}</strong>
-        <span>конфеты</span>
+        <span>{{ t().candiesLabel }}</span>
       </div>
       <button class="pill-btn" :disabled="running" @click="runSolver">
-        <i class="pill-btn__bolt" />{{ running ? 'Считаю…' : 'Рассчитать' }}<i class="pill-btn__bolt" />
+        <i class="pill-btn__bolt" />{{ running ? t().calculating : t().calculate }}<i class="pill-btn__bolt" />
       </button>
     </header>
 
-    <h2 class="wood-title">Ваши конфеты</h2>
+    <h2 class="wood-title">{{ t().yourCandies }}</h2>
     <div class="slots">
-      <template v-for="(t, i) in slots" :key="i">
-        <button v-if="t >= 0" class="slot slot--full" :title="`${CANDY_TYPES[t].name} — клик, чтобы убрать`" @click="change(t, -1)">
-          <CandyIcon :type="t" :size="38" />
+      <template v-for="(k, i) in slots" :key="i">
+        <button v-if="k >= 0" class="slot slot--full" :title="t().slotRemove(candyName(CANDY_TYPES[k].id))" @click="change(k, -1)">
+          <CandyIcon :type="k" :size="38" />
         </button>
-        <span v-else class="slot" :class="{ 'slot--locked': t === -2 }" />
+        <span v-else class="slot" :class="{ 'slot--locked': k === -2 }" />
       </template>
     </div>
     <div class="inv-steppers">
@@ -72,12 +73,12 @@ const change = (t: number, d: number) => {
       />
     </div>
     <p class="inv-steppers__foot">
-      ▲ / ▼ — добавить или убрать конфету · клик по конфете в слоте убирает её
-      <button v-if="count" class="btn-link btn-link--danger" @click="state.inventory = zeros()">очистить котёл</button>
+      {{ t().invFoot }}
+      <button v-if="count" class="btn-link btn-link--danger" @click="state.inventory = zeros()">{{ t().clearCauldron }}</button>
     </p>
 
-    <h2 class="wood-title">Обмен конфет</h2>
-    <p class="wood-sub">Подсвечены обмены, доступные прямо сейчас · ▶ — сделать обмен</p>
+    <h2 class="wood-title">{{ t().exchangeTitle }}</h2>
+    <p class="wood-sub">{{ t().exchangeSub }}</p>
     <RecipeRow
       v-for="(r, i) in state.recipes"
       :key="r.id"
@@ -86,15 +87,15 @@ const change = (t: number, d: number) => {
       :used-in-plan="usage.get(r.id) ?? 0"
       @remove="state.recipes.splice(i, 1)"
     />
-    <button v-if="editing" class="btn-link" @click="addRecipe">+ добавить рецепт</button>
+    <button v-if="editing" class="btn-link" @click="addRecipe">{{ t().addRecipe }}</button>
 
-    <h3 class="wood-caption">Свой рецепт <span v-if="usage.get('custom')" class="recipe__plan">×{{ usage.get('custom') }}</span></h3>
+    <h3 class="wood-caption">{{ t().customRecipe }} <span v-if="usage.get('custom')" class="recipe__plan">×{{ usage.get('custom') }}</span></h3>
     <CustomRecipeRow />
 
     <div v-if="editing" class="cauldron__settings">
-      <label>Вместимость котла <input v-model.number="state.capacity" class="field field--num" type="number" min="1" max="99" /></label>
-      <label title="Глубина перебора">Макс. обменов <input v-model.number="state.maxExchanges" class="field field--num" type="number" min="1" max="80" /></label>
-      <label class="check"><input v-model="state.autoSolve" type="checkbox" /> пересчитывать автоматически</label>
+      <label>{{ t().capacity }} <input v-model.number="state.capacity" class="field field--num" type="number" min="1" max="99" /></label>
+      <label :title="t().maxExchangesTitle">{{ t().maxExchanges }} <input v-model.number="state.maxExchanges" class="field field--num" type="number" min="1" max="80" /></label>
+      <label class="check"><input v-model="state.autoSolve" type="checkbox" /> {{ t().autoSolve }}</label>
     </div>
   </aside>
 </template>
