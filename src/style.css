@@ -54,6 +54,19 @@ img { user-select: none; }
   filter: drop-shadow(0 2px 6px #0009);
 }
 .subtitle { margin: 4px 0 0; color: var(--ink-soft); font-size: 17px; }
+.paste-hint { margin: 6px 0 0; color: var(--ink-mute); font-size: 14px; }
+.paste-hint kbd {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid #5d5a74;
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  background: #1d1f33;
+  color: #d4d1e4;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+}
 .toolbar { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .tool-btn {
   background: linear-gradient(#262a44, #191b2e);

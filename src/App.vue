@@ -129,6 +129,9 @@ function reset() {
       <div class="top__titles">
         <h1 class="title">Карнавальная лавка конфет</h1>
         <p class="subtitle">Укажите цены до трёх предметов и свои конфеты — калькулятор найдёт самый выгодный обмен.</p>
+        <p class="paste-hint">
+          Совет: сделайте скриншот лавки в игре и нажмите здесь <kbd>Ctrl</kbd>+<kbd>V</kbd> — всё заполнится само.
+        </p>
       </div>
       <nav class="toolbar">
         <button class="tool-btn" :class="{ 'tool-btn--on': editing }" title="Изменить рецепты недели и настройки" @click="editing = !editing">
