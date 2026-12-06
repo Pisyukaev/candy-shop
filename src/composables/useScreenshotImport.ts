@@ -3,6 +3,7 @@ import reference1 from '../assets/reference/shop-screenshot.webp'
 import reference2 from '../assets/reference/shop-screenshot-2.webp'
 import ScreenshotWorker from '../workers/screenshot.worker?worker'
 import type { Raster, ScreenshotParse } from '../domain/screenshot'
+import { readItemNames } from './itemNames'
 
 export interface ScreenshotImport {
   status: 'reading' | 'done' | 'error'
@@ -13,6 +14,9 @@ export interface ScreenshotImport {
   height: number
   result?: ScreenshotParse
   error?: string
+  /** Item names read from the picture (OCR), same order as `result.items`. */
+  names?: string[]
+  namesStatus?: 'reading' | 'done' | 'error'
 }
 
 /** The import dialog's state; null when it's closed. */
@@ -67,13 +71,32 @@ export async function readScreenshot(blob: Blob) {
     worker.onmessage = (e: MessageEvent<{ id: number; result?: ScreenshotParse; error?: string }>) => {
       if (e.data.id !== seq) return
       if (e.data.error) fail(e.data.error)
-      else screenshotImport.value = { ...screenshotImport.value!, status: 'done', result: e.data.result }
+      else {
+        screenshotImport.value = { ...screenshotImport.value!, status: 'done', result: e.data.result }
+        readNames(id, shot, e.data.result!)
+      }
     }
     worker.onerror = () => fail('Ошибка при распознавании.')
     // the references are copied into the worker once; it keeps the prepared templates
-    worker.postMessage({ id, shot, references: firstUse ? refs : undefined }, [shot.data.buffer])
+    // not transferred: the picture is still needed here to read the item names
+    worker.postMessage({ id, shot, references: firstUse ? refs : undefined })
   } catch {
     fail('Не удалось открыть картинку.')
+  }
+}
+
+/** Names are read after the candies: the dialog is usable meanwhile, the names fill in when ready. */
+async function readNames(id: number, shot: ImageData, result: ScreenshotParse) {
+  const boxes = result.nameBoxes.slice(0, 3)
+  if (!boxes.length) return
+  const update = (patch: Partial<ScreenshotImport>) => {
+    if (id === seq && screenshotImport.value) screenshotImport.value = { ...screenshotImport.value, ...patch }
+  }
+  update({ namesStatus: 'reading' })
+  try {
+    update({ names: await readItemNames(shot, boxes), namesStatus: 'done' })
+  } catch {
+    update({ namesStatus: 'error' })
   }
 }
 

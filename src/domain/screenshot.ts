@@ -29,6 +29,14 @@ export interface Detection {
   runnerUp: number
 }
 
+/** Rectangle in pixels of the screenshot. */
+export interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 export interface ParsedRecipe {
   in: CandyVector
   out: CandyVector
@@ -40,6 +48,8 @@ export interface ScreenshotParse {
   recipes: ParsedRecipe[]
   /** Item prices, left to right. */
   items: CandyVector[]
+  /** Where each item's name is written (above its price), same order as `items`. */
+  nameBoxes: Box[]
   detections: Detection[]
   iconSize: number
   warnings: string[]
@@ -457,7 +467,7 @@ const mean = (ds: Detection[], k: 'x' | 'y') => ds.reduce((a, d) => a + d[k], 0)
 export function parseLayout(detections: Detection[]): Omit<ScreenshotParse, 'ms'> {
   const warnings: string[] = []
   const s = median(detections.map((d) => d.size))
-  const result = { inventory: null as CandyVector | null, recipes: [] as ParsedRecipe[], items: [] as CandyVector[] }
+  const result = { inventory: null as CandyVector | null, recipes: [] as ParsedRecipe[], items: [] as CandyVector[], nameBoxes: [] as Box[] }
   if (detections.length === 0) {
     warnings.push('На картинке не найдено ни одной конфеты.')
     return { ...result, detections, iconSize: s, warnings }
@@ -495,6 +505,14 @@ export function parseLayout(detections: Detection[]): Omit<ScreenshotParse, 'ms'
 
   // item prices: every card is a separate column, its candies may wrap to a second row
   result.items = itemCols.map((c) => countTypes(c))
+  // the name is centred on the card, one or two lines, ~2 icon sizes above the price; the box stops above the
+  // «уже имеется» mark that may sit between the name and the price
+  result.nameBoxes = itemCols.map((c) => {
+    const xs = c.map((d) => d.x)
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+    const top = Math.min(...c.map((d) => d.y))
+    return { x: cx - 3.6 * s, y: top - 3.4 * s, w: 7.2 * s, h: 2.4 * s }
+  })
   if (result.items.length > 3) warnings.push(`Найдено ${result.items.length} групп цен вместо трёх — проверьте предметы.`)
   if (result.items.length === 0) warnings.push('Цены предметов не найдены.')
 
@@ -509,4 +527,33 @@ export function recognizeShop(raster: Raster, sources: CandySources): Screenshot
   const { detections } = detectCandies(raster, sources)
   const parsed = parseLayout(detections)
   return { ...parsed, ms: Math.round(performance.now() - t0) }
+}
+
+// ---------------------------------------------------------------- item names
+
+/** A line of text found by OCR in an item's name box. */
+export interface OcrLine {
+  text: string
+  /** 0..100 */
+  confidence: number
+}
+
+/**
+ * Turn OCR lines from a name box into the item name: drop noise and the «Уже имеется» mark,
+ * join a name wrapped over two lines, drop the «Набор» prefix of item sets.
+ */
+export function cleanItemName(lines: OcrLine[]): string {
+  const kept = lines
+    .filter((l) => l.confidence >= 40)
+    .map((l) =>
+      l.text
+        .replace(/[^\p{L}\p{N}\s'’&:,.!-]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter((t) => (t.match(/\p{L}/gu) ?? []).length >= 2 && !/име[её]тся/i.test(t))
+  return kept
+    .join(' ')
+    .replace(/^набор\s+/i, '')
+    .trim()
 }

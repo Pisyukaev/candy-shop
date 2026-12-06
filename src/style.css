@@ -439,6 +439,10 @@ img { user-select: none; }
 .shot__list { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-mute); font-size: 13px; }
 .shot__list li { display: flex; align-items: center; gap: 6px; }
 .shot__list li::marker { color: var(--ink-mute); }
+.shot__item { flex-wrap: wrap; }
+.shot__name { flex: 1 1 100%; min-width: 0; padding: 3px 6px; font: inherit; font-size: 14px; color: var(--cream); background: #0004; border: 1px solid #ffffff22; border-radius: 4px; }
+.shot__name:focus { outline: none; border-color: var(--brass-hi); }
+.shot__name--wait { border-color: transparent; background: none; color: var(--ink-mute); font-style: italic; font-size: 13px; }
 .shot__arrow { color: var(--brass-hi); }
 .shot__hint { margin: 8px 0 0; font-size: 12px; color: var(--ink-mute); }
 .shot__foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid #ffffff14; }

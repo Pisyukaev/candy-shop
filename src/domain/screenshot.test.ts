@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { vec } from './candies'
-import { parseLayout, prepareSources, recognizeShop, type CandyPicture, type Detection, type Raster } from './screenshot'
+import { cleanItemName, parseLayout, prepareSources, recognizeShop, type CandyPicture, type Detection, type Raster } from './screenshot'
 
 const S = 30
 const det = (type: number, x: number, y: number): Detection => ({ type, x, y, size: S, score: 0.95, runnerUp: 0.4 })
@@ -43,6 +43,16 @@ describe('parseLayout', () => {
     expect(p.warnings).toEqual([])
   })
 
+  it('puts a name box above each item price', () => {
+    const p = parseLayout(shopLayout())
+    expect(p.nameBoxes).toHaveLength(3)
+    p.nameBoxes.forEach((b, i) => {
+      const col = [116.5, 433, 700][i]
+      expect(b.x + b.w / 2).toBeCloseTo(col, 0)
+      expect(b.y + b.h).toBeLessThan(400 - S / 2) // ends above the first row of the price
+    })
+  })
+
   it('works on a crop of the panel only', () => {
     const p = parseLayout(shopLayout().filter((d) => d.x >= 900))
     expect(p.inventory).toEqual(expected.inventory)
@@ -54,6 +64,24 @@ describe('parseLayout', () => {
     const p = parseLayout([])
     expect(p.inventory).toBeNull()
     expect(p.warnings.length).toBeGreaterThan(0)
+  })
+})
+
+describe('cleanItemName', () => {
+  const line = (text: string, confidence = 90) => ({ text, confidence })
+
+  it('joins a wrapped name and drops the «Набор» prefix', () => {
+    expect(cleanItemName([line('Набор Ardor of the Scarlet'), line('Raven')])).toBe('Ardor of the Scarlet Raven')
+  })
+
+  it('drops the «Уже имеется» mark, noise and unsure lines', () => {
+    expect(cleanItemName([line('Набор The Subtle Demon'), line('✓ УЖЕ ИМЕЕТСЯ'), line('— ~', 80), line('xyz qq', 20)])).toBe(
+      'The Subtle Demon',
+    )
+  })
+
+  it('keeps apostrophes', () => {
+    expect(cleanItemName([line("Maraxiform's Ire")])).toBe("Maraxiform's Ire")
   })
 })
 

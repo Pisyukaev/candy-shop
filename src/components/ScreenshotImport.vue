@@ -18,6 +18,13 @@ watch(result, (r) => {
   useItems.value = !!r?.items.some((c) => total(c) > 0)
 })
 
+/** Editable copies of the names read from the picture (empty = keep / default name). */
+const names = ref<string[]>([])
+watch(
+  () => imp.value?.names,
+  (n) => (names.value = n ? n.slice() : []),
+)
+
 const nothing = computed(() => !useInventory.value && !useRecipes.value && !useItems.value)
 
 /** Colour of the frame around a found candy (by type), so a wrong type stands out on the picture. */
@@ -30,6 +37,7 @@ function apply() {
     inventory: useInventory.value && r.inventory ? r.inventory : undefined,
     recipes: useRecipes.value ? r.recipes : undefined,
     items: useItems.value ? r.items.slice(0, 3) : undefined,
+    names: useItems.value ? names.value.map((n) => n.trim()) : undefined,
   })
   closeScreenshotImport()
 }
@@ -105,17 +113,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
             <label class="shot__part" :class="{ 'shot__part--off': !useItems }">
               <input v-model="useItems" type="checkbox" :disabled="!result.items.length" />
-              <span class="shot__label">Цены предметов</span>
+              <span class="shot__label">Предметы</span>
               <span v-if="!result.items.length" class="shot__none">не найдены</span>
             </label>
             <ol v-if="result.items.length" class="shot__list" :class="{ 'shot__part--off': !useItems }">
-              <li v-for="(c, i) in result.items.slice(0, 3)" :key="i">
+              <li v-for="(c, i) in result.items.slice(0, 3)" :key="i" class="shot__item">
+                <input
+                  v-if="imp.namesStatus === 'done'"
+                  v-model="names[i]"
+                  class="shot__name"
+                  :placeholder="`Предмет ${i + 1}`"
+                  :aria-label="`Название предмета ${i + 1}`"
+                />
+                <span v-else class="shot__name shot__name--wait">
+                  {{ imp.namesStatus === 'error' ? 'название не прочитано' : 'читаю название…' }}
+                </span>
                 <CandyRow :model-value="c" :size="22" empty="—" />
               </li>
             </ol>
             <p class="shot__hint">
-              «Свой рецепт» и ограничения рецептов не меняются. Названия предметов с новой ценой сбросятся — их можно
-              ввести вручную.
+              «Свой рецепт» и ограничения рецептов не меняются. Названия прочитаны автоматически — поправьте, если
+              есть опечатки. При первом распознавании загружается модуль чтения текста (несколько мегабайт).
             </p>
           </template>
         </section>

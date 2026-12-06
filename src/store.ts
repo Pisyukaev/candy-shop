@@ -133,6 +133,8 @@ export interface ScreenshotData {
   recipes?: { in: CandyVector; out: CandyVector }[]
   /** Item prices left to right, as in the shop. */
   items?: CandyVector[]
+  /** Item names read from the screenshot, same order as `items`; empty = not read. */
+  names?: string[]
 }
 
 const sameVector = (a: CandyVector, b: CandyVector) => a.every((n, t) => n === b[t])
@@ -150,9 +152,10 @@ export function applyScreenshot(data: ScreenshotData) {
     state.items = Array.from({ length: ITEM_SLOTS }, (_, i) => {
       const old = state.items[i]
       const cost = data.items![i]?.slice() ?? zeros()
-      // the same price most likely means the same item — keep its name and priority
-      if (old && sameVector(old.cost, cost)) return old
-      return { ...emptyItem(i), cost }
+      const name = data.names?.[i]?.trim()
+      // the same price (and name, if it was read) most likely means the same item — keep it and its priority
+      if (old && sameVector(old.cost, cost) && (!name || name === old.name)) return old
+      return { ...emptyItem(i), cost, ...(name ? { name } : {}) }
     })
     if (!state.items.some((i) => i.id === state.priorityId)) state.priorityId = null
   }
