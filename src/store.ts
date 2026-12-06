@@ -8,7 +8,7 @@ const STORAGE_KEY = 'dark-carnival-candy/state'
 const isVector = (v: unknown): v is number[] =>
   Array.isArray(v) && v.length === K && v.every((n) => Number.isInteger(n) && n >= 0)
 
-/** Validate untrusted JSON (localStorage or an imported file); returns null if it doesn't fit. */
+/** Validate untrusted JSON (localStorage or a shared link); returns null if it doesn't fit. */
 export function parseState(raw: unknown): AppState | null {
   // version 1 had a free list of shop items (with images/values) — migrate the first ITEM_SLOTS of them
   const s = raw as (Omit<Partial<AppState>, 'version'> & { version?: number }) | null

@@ -7,14 +7,13 @@ import PlanPanel from './components/PlanPanel.vue'
 import ScreenshotImport from './components/ScreenshotImport.vue'
 import { imageFrom, readScreenshot } from './composables/useScreenshotImport'
 import logo from './assets/ui/logo.webp'
-import { hadSavedState, parseState, replaceState, resetState, state } from './store'
+import { hadSavedState, replaceState, resetState, state } from './store'
 import { clearSharedHash, decodeState, sharedData, shareUrl } from './share'
 import { editing } from './ui'
 import { useSolver } from './composables/useSolver'
 
 const { result } = useSolver()
 const planIds = computed(() => new Set(result.value?.boughtItemIds ?? []))
-const fileInput = ref<HTMLInputElement | null>(null)
 const shotInput = ref<HTMLInputElement | null>(null)
 
 function pickScreenshot(e: Event) {
@@ -118,29 +117,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('drop', onDrop)
 })
 
-function exportState() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = 'candy-shop.json'
-  a.click()
-  URL.revokeObjectURL(a.href)
-}
-
-async function importState(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  try {
-    const parsed = parseState(JSON.parse(await file.text()))
-    if (!parsed) throw new Error('bad format')
-    replaceState(parsed)
-  } catch {
-    alert('Не удалось прочитать файл — это не сохранение калькулятора.')
-  } finally {
-    ;(e.target as HTMLInputElement).value = ''
-  }
-}
-
 function reset() {
   if (confirm('Вернуть конфеты, рецепты и предметы к значениям по умолчанию?')) resetState()
 }
@@ -164,10 +140,7 @@ function reset() {
         <button class="tool-btn" title="Скопировать ссылку на страницу с вашими конфетами, рецептами и предметами" @click="share">
           Поделиться
         </button>
-        <button class="tool-btn" title="Сохранить в файл" @click="exportState">Экспорт</button>
-        <button class="tool-btn" title="Загрузить из файла" @click="fileInput?.click()">Импорт</button>
         <button class="tool-btn" title="Сбросить к значениям по умолчанию" @click="reset">Сброс</button>
-        <input ref="fileInput" type="file" accept="application/json,.json" hidden @change="importState" />
         <input ref="shotInput" type="file" accept="image/*" hidden @change="pickScreenshot" />
       </nav>
     </header>
