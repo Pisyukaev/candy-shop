@@ -36,6 +36,8 @@ const pluralEn = (n: number, one: string, many: string) => (Math.abs(n) === 1 ? 
 const ru = {
   langName: 'Русский',
   pageTitle: 'Карнавальная лавка конфет — калькулятор обменов',
+  pageDescription:
+    'Калькулятор обменов конфет для ивента Dota 2 Dark Carnival: вставьте скриншот лавки — и узнайте, какие предметы можно получить и кратчайший путь к нужному.',
   candies: { nut: 'Гайка', gear: 'Шестерёнка', bolt: 'Болт', spring: 'Пружина', stone: 'Камень' } as Record<string, string>,
 
   // plurals
@@ -228,6 +230,8 @@ export type Messages = typeof ru
 const en: Messages = {
   langName: 'English',
   pageTitle: 'Carnival Candy Shop — exchange calculator',
+  pageDescription:
+    'Candy exchange calculator for the Dota 2 Dark Carnival event: paste a screenshot of the shop to see which items you can get and the shortest path to the one you want.',
   candies: { nut: 'Nut', gear: 'Gear', bolt: 'Bolt', spring: 'Spring', stone: 'Stone' },
 
   exchanges: (n) => `${n} ${pluralEn(n, 'exchange', 'exchanges')}`,
@@ -429,6 +433,7 @@ watch(
     if (typeof document !== 'undefined') {
       document.documentElement.lang = l
       document.title = MESSAGES[l].pageTitle
+      document.querySelector('meta[name="description"]')?.setAttribute('content', MESSAGES[l].pageDescription)
     }
   },
   { immediate: true },
