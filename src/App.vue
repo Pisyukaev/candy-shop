@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import WantedSlot from './components/WantedSlot.vue'
 import PriorityPanel from './components/PriorityPanel.vue'
 import CauldronPanel from './components/CauldronPanel.vue'
 import PlanPanel from './components/PlanPanel.vue'
+import ScreenshotImport from './components/ScreenshotImport.vue'
+import { imageFrom, readScreenshot } from './composables/useScreenshotImport'
 import logo from './assets/ui/logo.webp'
 import { parseState, replaceState, resetState, state } from './store'
 import { editing } from './ui'
@@ -12,6 +14,61 @@ import { useSolver } from './composables/useSolver'
 const { result } = useSolver()
 const planIds = computed(() => new Set(result.value?.boughtItemIds ?? []))
 const fileInput = ref<HTMLInputElement | null>(null)
+const shotInput = ref<HTMLInputElement | null>(null)
+
+function pickScreenshot(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (file) readScreenshot(file)
+  ;(e.target as HTMLInputElement).value = ''
+}
+
+// Ctrl+V anywhere on the page (except in text fields) and drag & drop of a picture
+function onPaste(e: ClipboardEvent) {
+  const t = e.target
+  if (t instanceof Element && t.closest('input, textarea, [contenteditable]')) return
+  const file = imageFrom(e.clipboardData)
+  if (!file) return
+  e.preventDefault()
+  readScreenshot(file)
+}
+const dragging = ref(false)
+let dragDepth = 0
+const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files')
+function onDragEnter(e: DragEvent) {
+  if (!hasFiles(e)) return
+  dragDepth++
+  dragging.value = true
+}
+function onDragLeave(e: DragEvent) {
+  if (!hasFiles(e)) return
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (!dragDepth) dragging.value = false
+}
+function onDragOver(e: DragEvent) {
+  if (hasFiles(e)) e.preventDefault()
+}
+function onDrop(e: DragEvent) {
+  dragDepth = 0
+  dragging.value = false
+  const file = imageFrom(e.dataTransfer)
+  if (!file) return
+  e.preventDefault()
+  readScreenshot(file)
+}
+onMounted(() => {
+  window.addEventListener('paste', onPaste)
+  window.addEventListener('dragenter', onDragEnter)
+  window.addEventListener('dragleave', onDragLeave)
+  window.addEventListener('dragover', onDragOver)
+  window.addEventListener('drop', onDrop)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('paste', onPaste)
+  window.removeEventListener('dragenter', onDragEnter)
+  window.removeEventListener('dragleave', onDragLeave)
+  window.removeEventListener('dragover', onDragOver)
+  window.removeEventListener('drop', onDrop)
+})
 
 function exportState() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
@@ -53,10 +110,14 @@ function reset() {
         <button class="tool-btn" :class="{ 'tool-btn--on': editing }" title="Изменить рецепты недели и настройки" @click="editing = !editing">
           {{ editing ? '✔ Готово' : '✎ Рецепты' }}
         </button>
+        <button class="tool-btn" title="Распознать скриншот лавки из игры (можно просто нажать Ctrl+V или перетащить картинку)" @click="shotInput?.click()">
+          Скриншот
+        </button>
         <button class="tool-btn" title="Сохранить в файл" @click="exportState">Экспорт</button>
         <button class="tool-btn" title="Загрузить из файла" @click="fileInput?.click()">Импорт</button>
         <button class="tool-btn" title="Сбросить к значениям по умолчанию" @click="reset">Сброс</button>
         <input ref="fileInput" type="file" accept="application/json,.json" hidden @change="importState" />
+        <input ref="shotInput" type="file" accept="image/*" hidden @change="pickScreenshot" />
       </nav>
     </header>
 
@@ -81,7 +142,11 @@ function reset() {
       <CauldronPanel class="layout__right" />
     </main>
 
+    <ScreenshotImport />
+    <div v-if="dragging" class="drop-hint">Отпустите скриншот лавки</div>
+
     <footer class="foot">
+      Скриншот лавки из игры можно вставить на страницу (Ctrl+V) или перетащить — конфеты, рецепты и цены заполнятся сами.
       «✎ Рецепты» — поменять рецепты недели, вместимость котла и глубину поиска. Данные хранятся в вашем браузере.
       Картинки — Valve / Dota 2, получены через API Liquipedia. Фанатский инструмент, не связан с Valve.
     </footer>

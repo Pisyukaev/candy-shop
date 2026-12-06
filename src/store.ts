@@ -1,7 +1,7 @@
 import { reactive, watch } from 'vue'
 import { K, total, zeros } from './domain/candies'
 import { defaultState, emptyItem, uid } from './domain/defaults'
-import { ITEM_SLOTS, type AppState, type PlanStep, type SolverInput, type WantedItem } from './domain/types'
+import { ITEM_SLOTS, type AppState, type CandyVector, type PlanStep, type SolverInput, type WantedItem } from './domain/types'
 
 const STORAGE_KEY = 'dark-carnival-candy/state'
 
@@ -119,4 +119,34 @@ export function applyStep(step: PlanStep) {
     if (state.priorityId === step.itemId) state.priorityId = null
   }
   state.capacity = Math.max(state.capacity, total(state.inventory))
+}
+
+export interface ScreenshotData {
+  inventory?: CandyVector
+  recipes?: { in: CandyVector; out: CandyVector }[]
+  /** Item prices left to right, as in the shop. */
+  items?: CandyVector[]
+}
+
+const sameVector = (a: CandyVector, b: CandyVector) => a.every((n, t) => n === b[t])
+
+/** Put what was read from a screenshot of the shop into the calculator. */
+export function applyScreenshot(data: ScreenshotData) {
+  if (data.inventory) {
+    state.inventory = data.inventory.slice()
+    state.capacity = Math.max(state.capacity, total(state.inventory))
+  }
+  if (data.recipes) {
+    state.recipes = data.recipes.map((r) => ({ id: uid(), in: r.in.slice(), out: r.out.slice(), limit: 0, enabled: true }))
+  }
+  if (data.items) {
+    state.items = Array.from({ length: ITEM_SLOTS }, (_, i) => {
+      const old = state.items[i]
+      const cost = data.items![i]?.slice() ?? zeros()
+      // the same price most likely means the same item — keep its name and priority
+      if (old && sameVector(old.cost, cost)) return old
+      return { ...emptyItem(i), cost }
+    })
+    if (!state.items.some((i) => i.id === state.priorityId)) state.priorityId = null
+  }
 }
