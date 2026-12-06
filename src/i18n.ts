@@ -158,6 +158,7 @@ const ru = {
   didStep: '✔ сделал',
 
   // undo / recalculation
+  renameItem: 'Нажмите, чтобы изменить название',
   undoBtn: 'Отменить',
   undoBtnTitle: 'Отменить (Ctrl+Z)',
   undone: 'Отменено',
@@ -342,6 +343,7 @@ const en: Messages = {
   didStepTitle: 'I did this step in the game — update the candies',
   didStep: '✔ done',
 
+  renameItem: 'Click to rename',
   undoBtn: 'Undo',
   undoBtnTitle: 'Undo (Ctrl+Z)',
   undone: 'Undone',

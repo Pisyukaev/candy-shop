@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import CandyStepper from './CandyStepper.vue'
 import CandyRow from './CandyRow.vue'
 import { CANDY_TYPES, covers, deficit, total, zeros } from '../domain/candies'
 import type { ItemReachability, WantedItem } from '../domain/types'
 import { state } from '../store'
 import { focusedItemId } from '../ui'
-import { t } from '../i18n'
+import { itemLabel, t } from '../i18n'
 
 const props = defineProps<{ item: WantedItem; index: number; reach?: ItemReachability; complete: boolean; inPlan: boolean }>()
 
@@ -27,6 +27,16 @@ function setCount(t: number, n: number) {
   props.item.cost = v
 }
 
+// the name is shown as a wrapping plaque title; clicking it turns it into a text field
+const editingName = ref(false)
+const nameInput = ref<HTMLInputElement | null>(null)
+async function editName() {
+  editingName.value = true
+  await nextTick()
+  nameInput.value?.focus()
+  nameInput.value?.select()
+}
+
 function togglePriority() {
   state.priorityId = isPriority.value ? null : props.item.id
   if (state.priorityId) document.getElementById('priority')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
@@ -40,9 +50,25 @@ function showPath() {
 
 <template>
   <article class="slot-card" :class="[`slot-card--${status.cls}`, { 'slot-card--prio': isPriority }]">
+    <i class="rivet rivet--tl" /><i class="rivet rivet--tr" /><i class="rivet rivet--bl" /><i class="rivet rivet--br" />
     <span v-if="isPriority" class="slot-card__ribbon">{{ t().priority }}</span>
     <header class="slot-card__head">
-      <input v-model="item.name" class="slot-card__name" :placeholder="t().itemN(index + 1)" maxlength="60" />
+      <span aria-hidden="true" />
+      <input
+        v-if="editingName"
+        ref="nameInput"
+        v-model="item.name"
+        class="slot-card__name slot-card__name--edit"
+        :placeholder="t().itemN(index + 1)"
+        :aria-label="t().itemN(index + 1)"
+        maxlength="60"
+        @blur="editingName = false"
+        @keydown.enter="editingName = false"
+        @keydown.esc="editingName = false"
+      />
+      <button v-else type="button" class="slot-card__name" :class="{ 'slot-card__name--empty': !item.name.trim() }" :title="t().renameItem" @click="editName">
+        {{ itemLabel(item.name, index) }}
+      </button>
       <button
         type="button"
         class="prio-btn"
@@ -70,6 +96,7 @@ function showPath() {
         </svg>
       </button>
     </header>
+    <div class="slot-card__line" aria-hidden="true" />
 
     <div class="slot-card__counters">
       <CandyStepper
@@ -92,8 +119,8 @@ function showPath() {
         {{ t().missing }} <CandyRow :model-value="missing" :size="18" />
       </span>
       <span class="slot-card__actions">
-        <button v-if="status.cls === 'reach' && !isPriority" class="btn-link" @click="showPath">{{ t().path }}</button>
-        <button v-if="hasCost" class="btn-link btn-link--danger" @click="item.cost = zeros()">{{ t().clear }}</button>
+        <button v-if="status.cls === 'reach' && !isPriority" class="btn-mini" @click="showPath">{{ t().path }}</button>
+        <button v-if="hasCost" class="btn-mini btn-mini--danger" @click="item.cost = zeros()">{{ t().clear }}</button>
       </span>
     </footer>
   </article>
