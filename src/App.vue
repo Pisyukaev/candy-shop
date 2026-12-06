@@ -5,9 +5,10 @@ import PriorityPanel from './components/PriorityPanel.vue'
 import CauldronPanel from './components/CauldronPanel.vue'
 import PlanPanel from './components/PlanPanel.vue'
 import ScreenshotImport from './components/ScreenshotImport.vue'
+import UndoToast from './components/UndoToast.vue'
 import { imageFrom, readScreenshot } from './composables/useScreenshotImport'
 import logo from './assets/ui/logo.webp'
-import { hadSavedState, replaceState, resetState, state } from './store'
+import { checkpoint, hadSavedState, replaceState, resetState, state } from './store'
 import { clearSharedHash, decodeState, sharedData, shareUrl } from './share'
 import { editing } from './ui'
 import { locale, setLocale, t } from './i18n'
@@ -96,8 +97,9 @@ async function loadShared() {
   }
   if (askBeforeLoading && !confirm(t().confirmLoadShared)) return
   askBeforeLoading = true
+  // the undo toast says the data was loaded and offers to go back
+  checkpoint('shared')
   replaceState(parsed)
-  note(t().sharedLoaded)
 }
 
 onMounted(() => {
@@ -174,6 +176,7 @@ function reset() {
     </main>
 
     <ScreenshotImport />
+    <UndoToast />
     <div v-if="dragging" class="drop-hint">{{ t().dropHint }}</div>
     <Transition name="toast">
       <div v-if="shareNote" class="toast" role="status">{{ shareNote }}</div>

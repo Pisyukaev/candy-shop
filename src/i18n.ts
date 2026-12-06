@@ -66,7 +66,6 @@ const ru = {
   copyLinkPrompt: 'Скопируйте ссылку:',
   linkBroken: 'Ссылка повреждена — не удалось прочитать данные калькулятора.',
   confirmLoadShared: 'Открыть данные из ссылки? Ваши текущие конфеты, рецепты и предметы будут заменены.',
-  sharedLoaded: 'Данные из ссылки загружены',
   confirmReset: 'Вернуть конфеты, рецепты и предметы к значениям по умолчанию?',
   wantedTitle: 'Что хочу получить',
   wantedSub: 'Сколько конфет «стоит» каждый предмет. ★ — предмет, ради которого обмены считаются в первую очередь.',
@@ -156,6 +155,21 @@ const ru = {
   didStepTitle: 'Я сделал этот шаг в игре — обновить конфеты',
   didStep: '✔ сделал',
 
+  // undo / recalculation
+  undoBtn: 'Отменить',
+  undoBtnTitle: 'Отменить (Ctrl+Z)',
+  undone: 'Отменено',
+  undoWhat: {
+    step: 'Шаг выполнен — конфеты обновлены',
+    buy: 'Предмет отмечен как полученный',
+    screenshot: 'Данные со скриншота применены',
+    reset: 'Всё сброшено',
+    clear: 'Котёл очищен',
+    shared: 'Данные из ссылки загружены',
+  } as Record<string, string>,
+  recalculating: 'Пересчитываю…',
+  staleResult: 'Данные изменились — нажмите «Рассчитать», чтобы обновить план.',
+
   // priority
   confirmBought: (name: string) => `Отметить «${name}» как полученный? Конфеты будут списаны, слот очистится.`,
   readyNow: '✔ Конфет уже хватает — можно обменивать!',
@@ -240,7 +254,6 @@ const en: Messages = {
   copyLinkPrompt: 'Copy the link:',
   linkBroken: "The link is broken — the calculator data couldn't be read.",
   confirmLoadShared: 'Open the data from the link? Your current candies, recipes and items will be replaced.',
-  sharedLoaded: 'Data from the link loaded',
   confirmReset: 'Reset candies, recipes and items to defaults?',
   wantedTitle: 'What I want',
   wantedSub: 'How many candies each item "costs". ★ marks the item the exchanges are planned for first.',
@@ -324,6 +337,20 @@ const en: Messages = {
   afterStep: 'Candies after the step',
   didStepTitle: 'I did this step in the game — update the candies',
   didStep: '✔ done',
+
+  undoBtn: 'Undo',
+  undoBtnTitle: 'Undo (Ctrl+Z)',
+  undone: 'Undone',
+  undoWhat: {
+    step: 'Step done — candies updated',
+    buy: 'Item marked as obtained',
+    screenshot: 'Screenshot data applied',
+    reset: 'Everything reset',
+    clear: 'Cauldron cleared',
+    shared: 'Data from the link loaded',
+  },
+  recalculating: 'Recalculating…',
+  staleResult: 'The data changed — press "Calculate" to update the plan.',
 
   confirmBought: (name) => `Mark "${name}" as obtained? The candies will be spent and the slot cleared.`,
   readyNow: '✔ You already have enough candies — go exchange!',

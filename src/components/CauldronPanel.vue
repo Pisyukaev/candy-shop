@@ -6,7 +6,7 @@ import RecipeRow from './RecipeRow.vue'
 import CustomRecipeRow from './CustomRecipeRow.vue'
 import cauldron from '../assets/ui/cauldron.webp'
 import { CANDY_TYPES, total, zeros } from '../domain/candies'
-import { addRecipe, state } from '../store'
+import { addRecipe, checkpoint, state } from '../store'
 import { editing } from '../ui'
 import { candyName, t } from '../i18n'
 import { useSolver } from '../composables/useSolver'
@@ -29,6 +29,11 @@ const usage = computed(() => {
   for (const s of result.value?.plan ?? []) if (s.kind === 'exchange') m.set(s.recipeId, (m.get(s.recipeId) ?? 0) + 1)
   return m
 })
+
+function clearCauldron() {
+  checkpoint('clear')
+  state.inventory = zeros()
+}
 
 const change = (t: number, d: number) => {
   const v = state.inventory.slice()
@@ -74,7 +79,7 @@ const change = (t: number, d: number) => {
     </div>
     <p class="inv-steppers__foot">
       {{ t().invFoot }}
-      <button v-if="count" class="btn-link btn-link--danger" @click="state.inventory = zeros()">{{ t().clearCauldron }}</button>
+      <button v-if="count" class="btn-link btn-link--danger" @click="clearCauldron">{{ t().clearCauldron }}</button>
     </p>
 
     <h2 class="wood-title">{{ t().exchangeTitle }}</h2>

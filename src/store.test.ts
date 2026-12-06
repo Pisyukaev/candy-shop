@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseState, PRIORITY_VALUE, replaceState, solverInput, state } from './store'
+import { applyStep, checkpoint, lastUndo, parseState, PRIORITY_VALUE, replaceState, resetState, solverInput, state, undo } from './store'
 import { defaultState } from './domain/defaults'
 import { solve } from './domain/solver'
 
@@ -47,5 +47,44 @@ describe('store', () => {
     expect(input.items[2].value).toBe(PRIORITY_VALUE)
     expect(input.goal).toEqual([2, 0, 0, 0, 0])
     expect(solve(input).boughtItemIds).toEqual([state.items[2].id])
+  })
+
+  it('undoes a bought item: candies, slot price and priority come back', () => {
+    while (undo());
+    replaceState(defaultState())
+    state.inventory = [3, 0, 0, 0, 0]
+    state.items[0].cost = [2, 0, 0, 0, 0]
+    state.priorityId = state.items[0].id
+    applyStep({ kind: 'buy', itemId: state.items[0].id, cost: [2, 0, 0, 0, 0], after: [] })
+    expect(state.inventory).toEqual([1, 0, 0, 0, 0])
+    expect(state.priorityId).toBeNull()
+    expect(lastUndo.value).toBe('buy')
+
+    expect(undo()).toBe(true)
+    expect(state.inventory).toEqual([3, 0, 0, 0, 0])
+    expect(state.items[0].cost).toEqual([2, 0, 0, 0, 0])
+    expect(state.priorityId).toBe(state.items[0].id)
+    expect(lastUndo.value).toBeNull()
+    expect(undo()).toBe(false)
+  })
+
+  it('undoes an exhausted limited recipe and steps in reverse order', () => {
+    while (undo());
+    replaceState(defaultState())
+    state.inventory = [2, 0, 0, 0, 0]
+    state.recipes = [{ id: 'r', in: [1, 0, 0, 0, 0], out: [0, 1, 0, 0, 0], limit: 1, enabled: true }]
+    applyStep({ kind: 'exchange', recipeId: 'r', in: [1, 0, 0, 0, 0], out: [0, 1, 0, 0, 0], after: [] })
+    expect(state.recipes[0]).toMatchObject({ limit: 0, enabled: false })
+    checkpoint('clear')
+    state.inventory = [0, 0, 0, 0, 0]
+    resetState()
+
+    undo()
+    expect(state.inventory).toEqual([0, 0, 0, 0, 0])
+    undo()
+    expect(state.inventory).toEqual([1, 1, 0, 0, 0])
+    undo()
+    expect(state.inventory).toEqual([2, 0, 0, 0, 0])
+    expect(state.recipes[0]).toMatchObject({ limit: 1, enabled: true })
   })
 })

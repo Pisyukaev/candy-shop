@@ -148,4 +148,29 @@ describe('solve', () => {
     // per-item paths are valid on their own
     replay(input, r.items.fire.path!)
   })
+
+  it('falls back to string keys when the state space does not fit a safe integer', () => {
+    // capacity 5000 and limits of 1000 make the mixed-radix key exceed 2^53
+    const input = base({
+      inventory: v(2, 0, 2),
+      capacity: 5000,
+      recipes: [recipe('r', v(2, 0, 2), v(0, 0, 0, 2, 2), 1000), recipe('s', v(0, 0, 0, 1, 1), v(0, 1), 1000)],
+      items: [item('x', v(0, 1, 0, 1, 1))],
+    })
+    const r = solve(input)
+    expect(r.boughtItemIds).toEqual(['x'])
+    expect(r.exchanges).toBe(2)
+    replay(input, r.plan)
+  })
+
+  it('respects recipe limits with numeric keys', () => {
+    const input = base({
+      inventory: v(4),
+      recipes: [recipe('r', v(1), v(0, 1), 2)],
+      items: [item('x', v(0, 3))],
+    })
+    const r = solve(input)
+    expect(r.items.x.reachable).toBe(false)
+    expect(r.complete).toBe(true)
+  })
 })

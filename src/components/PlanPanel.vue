@@ -2,13 +2,14 @@
 import { computed } from 'vue'
 import CandyRow from './CandyRow.vue'
 import StepList from './StepList.vue'
+import RecalcNote from './RecalcNote.vue'
 import type { PlanStep } from '../domain/types'
 import { applyStep, priorityItem, state } from '../store'
 import { focusedItemId } from '../ui'
 import { itemLabel, locale, t } from '../i18n'
 import { useSolver } from '../composables/useSolver'
 
-const { result, running, error } = useSolver()
+const { result, running, error, stale } = useSolver()
 
 const itemName = (id: string) => {
   const i = state.items.findIndex((it) => it.id === id)
@@ -38,9 +39,10 @@ function done(step: PlanStep) {
 </script>
 
 <template>
-  <section id="plan" class="plan">
+  <section id="plan" class="plan stale-able" :class="{ stale }">
     <i class="rivet rivet--tl" /><i class="rivet rivet--tr" /><i class="rivet rivet--bl" /><i class="rivet rivet--br" />
     <h2 class="wood-title">{{ focused ? t().pathTo(itemName(focused.id)) : t().whatCanGet }}</h2>
+    <RecalcNote />
 
     <p v-if="error" class="status--no">{{ t().calcError }} {{ error }}</p>
     <p v-else-if="!result" class="hint">{{ running ? t().calculating : t().pressCalculate }}</p>

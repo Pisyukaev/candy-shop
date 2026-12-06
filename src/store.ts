@@ -1,4 +1,4 @@
-import { reactive, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { K, total, zeros } from './domain/candies'
 import { defaultState, emptyItem, uid } from './domain/defaults'
 import { ITEM_SLOTS, type AppState, type CandyVector, type PlanStep, type SolverInput, type WantedItem } from './domain/types'
@@ -74,7 +74,34 @@ export function replaceState(next: AppState) {
   Object.assign(state, next)
 }
 
+// ---------- undo ----------
+/** What an undoable change was; the "Undo" toast names it. */
+export type UndoKind = 'step' | 'buy' | 'screenshot' | 'reset' | 'clear' | 'shared'
+const UNDO_DEPTH = 30
+const undoStack: { kind: UndoKind; snapshot: string }[] = []
+/** Latest undoable change (null = nothing to undo); `undoSeq` grows on every new one so the toast can re-show. */
+export const lastUndo = ref<UndoKind | null>(null)
+export const undoSeq = ref(0)
+
+/** Remember the state before a change the player may want to take back. */
+export function checkpoint(kind: UndoKind) {
+  undoStack.push({ kind, snapshot: JSON.stringify(state) })
+  if (undoStack.length > UNDO_DEPTH) undoStack.shift()
+  lastUndo.value = kind
+  undoSeq.value++
+}
+
+/** Restore the state saved by the latest checkpoint; returns false when there is nothing to undo. */
+export function undo(): boolean {
+  const entry = undoStack.pop()
+  if (!entry) return false
+  replaceState(JSON.parse(entry.snapshot) as AppState)
+  lastUndo.value = undoStack.at(-1)?.kind ?? null
+  return true
+}
+
 export function resetState() {
+  checkpoint('reset')
   replaceState(defaultState())
 }
 
@@ -109,6 +136,7 @@ export function solverInput(): SolverInput {
 
 /** The player performed this step in the game: update inventory and remaining uses. */
 export function applyStep(step: PlanStep) {
+  checkpoint(step.kind === 'buy' ? 'buy' : 'step')
   const sIn = step.kind === 'buy' ? step.cost : step.in
   const sOut = step.kind === 'buy' ? zeros() : step.out
   state.inventory = state.inventory.map((n, t) => n - sIn[t] + sOut[t])
@@ -142,6 +170,7 @@ const sameVector = (a: CandyVector, b: CandyVector) => a.every((n, t) => n === b
 
 /** Put what was read from a screenshot of the shop into the calculator. */
 export function applyScreenshot(data: ScreenshotData) {
+  checkpoint('screenshot')
   if (data.inventory) {
     state.inventory = data.inventory.slice()
     state.capacity = Math.max(state.capacity, total(state.inventory))

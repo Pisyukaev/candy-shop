@@ -2,13 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import CandyRow from './CandyRow.vue'
 import StepList from './StepList.vue'
+import RecalcNote from './RecalcNote.vue'
 import { covers, deficit, total } from '../domain/candies'
 import type { PlanStep } from '../domain/types'
 import { applyStep, priorityItem, state } from '../store'
 import { useSolver } from '../composables/useSolver'
 import { itemLabel, t } from '../i18n'
 
-const { result, running } = useSolver()
+const { result, running, stale } = useSolver()
 
 const item = computed(() => priorityItem())
 const name = computed(() => (item.value ? itemLabel(item.value.name, state.items.indexOf(item.value)) : ''))
@@ -38,9 +39,10 @@ function buyNow() {
 </script>
 
 <template>
-  <section v-if="item" id="priority" class="plan goal">
+  <section v-if="item" id="priority" class="plan goal stale-able" :class="{ stale: stale && !readyNow }">
     <i class="rivet rivet--tl" /><i class="rivet rivet--tr" /><i class="rivet rivet--bl" /><i class="rivet rivet--br" />
     <h2 class="wood-title">★ {{ name }}</h2>
+    <RecalcNote v-if="!readyNow" />
 
     <template v-if="readyNow">
       <p class="goal__verdict status--can">{{ t().readyNow }}</p>

@@ -7,6 +7,10 @@ import type { CandyVector, GoalOption, PlanStep, SolverInput, SolverResult, Item
  * States are processed in buckets by number of exchanges (0-1 BFS), so every
  * state is reached with the minimal number of exchanges.
  * Best plan: max total item value → fewest exchanges → most leftover candies → fewest purchases.
+ *
+ * Speed: a state is keyed by one integer — a mixed-radix number made of the candy counts,
+ * the purchase mask and the recipe uses. Every action shifts that number by a constant, so
+ * a neighbour's key is `key + action.delta` and its arrays are only built when the state is new.
  */
 
 interface Action {
@@ -18,12 +22,20 @@ interface Action {
   recipeId?: string
   itemId?: string
   bit?: number
+  /** Change of the state key (numeric keys only). */
+  delta: number
+  /** Change of the total number of candies. */
+  sumDelta: number
 }
 
 interface Node {
   c: CandyVector
+  /** total of `c` */
+  s: number
   m: number
   u: number[]
+  /** state key */
+  k: number | string
   d: number
   parent: number
   action: number
@@ -49,7 +61,7 @@ export function solve(input: SolverInput): SolverResult {
       limitIdx = limits.length
       limits.push(r.limit)
     }
-    actions.push({ kind: 'exchange', in: r.in, out: r.out, limitIdx, recipeId: r.id })
+    actions.push({ kind: 'exchange', in: r.in, out: r.out, limitIdx, recipeId: r.id, delta: 0, sumDelta: 0 })
   }
 
   const cr = input.custom
@@ -66,13 +78,13 @@ export function solve(input: SolverInput): SolverResult {
         const o = Array(K).fill(0)
         i[a] = cr.nIn
         o[b] = cr.nOut
-        actions.push({ kind: 'exchange', in: i, out: o, limitIdx, recipeId: 'custom' })
+        actions.push({ kind: 'exchange', in: i, out: o, limitIdx, recipeId: 'custom', delta: 0, sumDelta: 0 })
       }
   }
 
   const targets = input.items.filter((it) => it.enabled && sum(it.cost) > 0).slice(0, 20)
   targets.forEach((it, j) =>
-    actions.push({ kind: 'buy', in: it.cost, out: Array(K).fill(0), limitIdx: -1, itemId: it.id, bit: 1 << j }),
+    actions.push({ kind: 'buy', in: it.cost, out: Array(K).fill(0), limitIdx: -1, itemId: it.id, bit: 1 << j, delta: 0, sumDelta: 0 }),
   )
   const maskValue = (m: number) => targets.reduce((v, it, j) => (m & (1 << j) ? v + it.value : v), 0)
   const popcount = (m: number) => {
@@ -84,29 +96,48 @@ export function solve(input: SolverInput): SolverResult {
     return c
   }
 
-  const key = (c: CandyVector, m: number, u: number[]) => `${c.join(',')}|${m}|${u.join(',')}`
-  const nodes: Node[] = []
-  const index = new Map<string, number>()
-  const buckets: number[][] = [[]]
-
-  /** Add or improve a state; returns node index or -1 if nothing changed. */
-  const add = (c: CandyVector, m: number, u: number[], d: number, parent: number, action: number): number => {
-    const k = key(c, m, u)
-    const ex = index.get(k)
-    if (ex !== undefined) {
-      const n = nodes[ex]
-      if (n.d <= d) return -1
-      n.d = d
-      n.parent = parent
-      n.action = action
-      return ex
-    }
-    nodes.push({ c, m, u, d, parent, action, done: false })
-    index.set(k, nodes.length - 1)
-    return nodes.length - 1
+  // Mixed-radix digits: each candy count ∈ [0, cap], purchase mask ∈ [0, 2^targets), uses of limit i ∈ [0, limits[i]].
+  const candyW: number[] = []
+  let radix = 1
+  for (let t = 0; t < K; t++) {
+    candyW.push(radix)
+    radix *= cap + 1
+  }
+  const maskW = radix
+  radix *= 2 ** targets.length
+  const useW = limits.map((l) => {
+    const w = radix
+    radix *= l + 1
+    return w
+  })
+  /** Huge inventories or many limited recipes don't fit a safe integer — fall back to string keys. */
+  const numeric = radix <= Number.MAX_SAFE_INTEGER
+  for (const A of actions) {
+    A.sumDelta = sum(A.out) - sum(A.in)
+    if (!numeric) continue
+    let delta = 0
+    for (let t = 0; t < K; t++) delta += (A.out[t] - A.in[t]) * candyW[t]
+    if (A.bit) delta += A.bit * maskW
+    if (A.limitIdx >= 0) delta += useW[A.limitIdx]
+    A.delta = delta
+  }
+  const fullKey = (c: CandyVector, m: number, u: number[]): number | string => {
+    if (!numeric) return `${c.join(',')}|${m}|${u.join(',')}`
+    let k = m * maskW
+    for (let t = 0; t < K; t++) k += c[t] * candyW[t]
+    for (let i = 0; i < u.length; i++) k += u[i] * useW[i]
+    return k
   }
 
-  buckets[0].push(add(input.inventory.slice(), 0, limits.map(() => 0), 0, -1, -1))
+  const nodes: Node[] = []
+  const index = new Map<number | string, number>()
+  const buckets: number[][] = [[]]
+
+  const start = input.inventory.slice()
+  const startUses = limits.map(() => 0)
+  nodes.push({ c: start, s: sum(start), m: 0, u: startUses, k: fullKey(start, 0, startUses), d: 0, parent: -1, action: -1, done: false })
+  index.set(nodes[0].k, 0)
+  buckets[0].push(0)
 
   let complete = true
   let best = -1
@@ -157,6 +188,7 @@ export function solve(input: SolverInput): SolverResult {
         const A = actions[ai]
         if (A.kind === 'buy' && n.m & A.bit!) continue
         if (A.limitIdx >= 0 && n.u[A.limitIdx] >= limits[A.limitIdx]) continue
+        if (n.s + A.sumDelta > cap) continue
         let ok = true
         for (let t = 0; t < K; t++)
           if (n.c[t] < A.in[t]) {
@@ -164,17 +196,38 @@ export function solve(input: SolverInput): SolverResult {
             break
           }
         if (!ok) continue
-        const c = n.c.map((x, t) => x - A.in[t] + A.out[t])
-        if (sum(c) > cap) continue
-        const u = A.limitIdx >= 0 ? n.u.map((x, i) => (i === A.limitIdx ? x + 1 : x)) : n.u
-        const m = A.kind === 'buy' ? n.m | A.bit! : n.m
         const nd = A.kind === 'exchange' ? d + 1 : d
+        const m = A.kind === 'buy' ? n.m | A.bit! : n.m
+        // numeric keys: look the neighbour up before building its arrays
+        let c: CandyVector | null = null
+        let u: number[] | null = null
+        let k: number | string
+        if (numeric) k = (n.k as number) + A.delta
+        else {
+          c = n.c.map((x, t) => x - A.in[t] + A.out[t])
+          u = A.limitIdx >= 0 ? n.u.map((x, i) => (i === A.limitIdx ? x + 1 : x)) : n.u
+          k = fullKey(c, m, u)
+        }
+        const ex = index.get(k)
         if (nd > input.maxExchanges) {
-          if (!index.has(key(c, m, u))) complete = false
+          if (ex === undefined) complete = false
           continue
         }
-        const nid = add(c, m, u, nd, id, ai)
-        if (nid < 0) continue
+        let nid: number
+        if (ex !== undefined) {
+          const e = nodes[ex]
+          if (e.d <= nd) continue
+          e.d = nd
+          e.parent = id
+          e.action = ai
+          nid = ex
+        } else {
+          c ??= n.c.map((x, t) => x - A.in[t] + A.out[t])
+          u ??= A.limitIdx >= 0 ? n.u.map((x, i) => (i === A.limitIdx ? x + 1 : x)) : n.u
+          nid = nodes.length
+          nodes.push({ c, s: n.s + A.sumDelta, m, u, k, d: nd, parent: id, action: ai, done: false })
+          index.set(k, nid)
+        }
         while (buckets.length <= nd) buckets.push([])
         buckets[nd].push(nid)
       }

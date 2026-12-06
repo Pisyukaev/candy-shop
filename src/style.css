@@ -466,3 +466,18 @@ img { user-select: none; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; padding: 9px 18px; border: 1px solid var(--brass-hi); border-radius: 6px; background: linear-gradient(#262a44, #191b2e); color: var(--cream); font-size: 14px; letter-spacing: 0.06em; box-shadow: 0 6px 24px #000a; pointer-events: none; }
 .toast-enter-active, .toast-leave-active { transition: opacity 0.2s, transform 0.2s; }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translate(-50%, 8px); }
+
+/* ---------- undo toast ---------- */
+.toast--undo { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
+.toast__btn { border: 1px solid var(--brass-hi); background: #0005; border-radius: 12px; padding: 3px 12px; font-size: 13px; color: var(--cream); letter-spacing: 0.04em; cursor: pointer; }
+.toast__btn:hover { background: var(--brass); }
+
+/* ---------- stale result while recalculating ---------- */
+/* the delay keeps fast recalculations from flickering */
+.stale-able { transition: opacity 0.2s; }
+.stale { opacity: 0.5; transition-delay: 0.3s; }
+.recalc { display: block; height: 0; overflow: visible; text-align: center; font-size: 12px; color: var(--ink-soft); letter-spacing: 0.06em; opacity: 0; transition: opacity 0.2s; }
+.stale .recalc, .recalc.recalc--on { opacity: 1; transition-delay: 0.3s; }
+.recalc::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border: 2px solid var(--brass-hi); border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .recalc::before { animation: none; } }
