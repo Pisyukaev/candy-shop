@@ -1,0 +1,122 @@
+import { reactive, watch } from 'vue'
+import { K, total, zeros } from './domain/candies'
+import { defaultState, emptyItem, uid } from './domain/defaults'
+import { ITEM_SLOTS, type AppState, type PlanStep, type SolverInput, type WantedItem } from './domain/types'
+
+const STORAGE_KEY = 'dark-carnival-candy/state'
+
+const isVector = (v: unknown): v is number[] =>
+  Array.isArray(v) && v.length === K && v.every((n) => Number.isInteger(n) && n >= 0)
+
+/** Validate untrusted JSON (localStorage or an imported file); returns null if it doesn't fit. */
+export function parseState(raw: unknown): AppState | null {
+  // version 1 had a free list of shop items (with images/values) — migrate the first ITEM_SLOTS of them
+  const s = raw as (Omit<Partial<AppState>, 'version'> & { version?: number }) | null
+  if (!s || (s.version !== 1 && s.version !== 2) || !isVector(s.inventory)) return null
+  if (!Array.isArray(s.recipes) || !Array.isArray(s.items) || !s.custom) return null
+  if (!s.recipes.every((r) => isVector(r.in) && isVector(r.out))) return null
+  if (!s.items.every((i) => isVector(i.cost) && typeof i.name === 'string')) return null
+  const items: WantedItem[] = s.items
+    .slice(0, ITEM_SLOTS)
+    .map((i, n) => ({ id: i.id || uid(), name: i.name || `Предмет ${n + 1}`, cost: i.cost }))
+  while (items.length < ITEM_SLOTS) items.push(emptyItem(items.length))
+  const priorityId = items.some((i) => i.id === s.priorityId) ? (s.priorityId as string) : null
+  return {
+    version: 2,
+    inventory: s.inventory,
+    capacity: Number(s.capacity) || 30,
+    maxExchanges: Number(s.maxExchanges) || 40,
+    autoSolve: s.autoSolve !== false,
+    recipes: s.recipes.map((r) => ({ id: r.id || uid(), in: r.in, out: r.out, limit: Number(r.limit) || 0, enabled: r.enabled !== false })),
+    custom: {
+      ...defaultState().custom,
+      enabled: s.custom.enabled !== false,
+      limit: Number(s.custom.limit) || 0,
+    },
+    items,
+    priorityId,
+  }
+}
+
+function load(): AppState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) return parseState(JSON.parse(raw)) ?? defaultState()
+  } catch {
+    /* storage unavailable or corrupt */
+  }
+  return defaultState()
+}
+
+export const state = reactive<AppState>(load())
+
+watch(
+  state,
+  (s) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
+    } catch {
+      /* ignore quota / privacy mode */
+    }
+  },
+  { deep: true },
+)
+
+export function replaceState(next: AppState) {
+  Object.assign(state, next)
+}
+
+export function resetState() {
+  replaceState(defaultState())
+}
+
+export function addRecipe() {
+  state.recipes.push({ id: uid(), in: zeros(), out: zeros(), limit: 0, enabled: true })
+}
+
+export const priorityItem = () => state.items.find((i) => i.id === state.priorityId && total(i.cost) > 0) ?? null
+
+/** Value the priority item so much that any plan containing it beats every plan without it. */
+export const PRIORITY_VALUE = 1000
+
+/** Plain snapshot for the solver worker (reactive proxies can't be posted). */
+export function solverInput(): SolverInput {
+  const prio = priorityItem()
+  return JSON.parse(
+    JSON.stringify({
+      inventory: state.inventory,
+      capacity: state.capacity,
+      maxExchanges: state.maxExchanges,
+      recipes: state.recipes,
+      custom: state.custom,
+      items: state.items.map((i) => ({
+        ...i,
+        value: i.id === prio?.id ? PRIORITY_VALUE : 1,
+        enabled: total(i.cost) > 0,
+      })),
+      goal: prio?.cost,
+    }),
+  )
+}
+
+/** The player performed this step in the game: update inventory and remaining uses. */
+export function applyStep(step: PlanStep) {
+  const sIn = step.kind === 'buy' ? step.cost : step.in
+  const sOut = step.kind === 'buy' ? zeros() : step.out
+  state.inventory = state.inventory.map((n, t) => n - sIn[t] + sOut[t])
+  if (state.inventory.some((n) => n < 0)) state.inventory = state.inventory.map((n) => Math.max(0, n))
+  if (step.kind === 'exchange') {
+    const limited = step.recipeId === 'custom' ? state.custom : state.recipes.find((r) => r.id === step.recipeId)
+    if (limited && limited.limit > 0) {
+      limited.limit -= 1
+      // limit 0 means "unlimited", so an exhausted recipe is switched off instead
+      if (limited.limit === 0) limited.enabled = false
+    }
+  } else {
+    // obtained: free the slot for the next item
+    const item = state.items.find((i) => i.id === step.itemId)
+    if (item) item.cost = zeros()
+    if (state.priorityId === step.itemId) state.priorityId = null
+  }
+  state.capacity = Math.max(state.capacity, total(state.inventory))
+}
