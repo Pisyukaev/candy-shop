@@ -445,3 +445,6 @@ img { user-select: none; }
 .shot__foot .tool-btn { padding: 7px 16px; }
 .shot__foot .tool-btn:disabled { opacity: 0.45; }
 .drop-hint { position: fixed; inset: 10px; z-index: 40; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--brass-hi); border-radius: 12px; background: #0b1220cc; color: var(--cream); font: 700 22px var(--font-title); letter-spacing: 0.1em; pointer-events: none; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; padding: 9px 18px; border: 1px solid var(--brass-hi); border-radius: 6px; background: linear-gradient(#262a44, #191b2e); color: var(--cream); font-size: 14px; letter-spacing: 0.06em; box-shadow: 0 6px 24px #000a; pointer-events: none; }
+.toast-enter-active, .toast-leave-active { transition: opacity 0.2s, transform 0.2s; }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translate(-50%, 8px); }

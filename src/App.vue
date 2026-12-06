@@ -7,7 +7,8 @@ import PlanPanel from './components/PlanPanel.vue'
 import ScreenshotImport from './components/ScreenshotImport.vue'
 import { imageFrom, readScreenshot } from './composables/useScreenshotImport'
 import logo from './assets/ui/logo.webp'
-import { parseState, replaceState, resetState, state } from './store'
+import { hadSavedState, parseState, replaceState, resetState, state } from './store'
+import { clearSharedHash, decodeState, sharedData, shareUrl } from './share'
 import { editing } from './ui'
 import { useSolver } from './composables/useSolver'
 
@@ -55,7 +56,53 @@ function onDrop(e: DragEvent) {
   e.preventDefault()
   readScreenshot(file)
 }
+// ---------- share link ----------
+const shareNote = ref('')
+let shareNoteTimer: ReturnType<typeof setTimeout> | undefined
+function note(text: string) {
+  shareNote.value = text
+  clearTimeout(shareNoteTimer)
+  shareNoteTimer = setTimeout(() => (shareNote.value = ''), 2500)
+}
+
+async function share() {
+  const url = await shareUrl(state)
+  // phones: the system share sheet; desktop: copy to clipboard
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ title: document.title, url })
+      return
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url)
+    note('Ссылка скопирована')
+  } catch {
+    prompt('Скопируйте ссылку:', url)
+  }
+}
+
+let askBeforeLoading = hadSavedState
+async function loadShared() {
+  const data = sharedData()
+  if (!data) return
+  clearSharedHash()
+  const parsed = await decodeState(data)
+  if (!parsed) {
+    alert('Ссылка повреждена — не удалось прочитать данные калькулятора.')
+    return
+  }
+  if (askBeforeLoading && !confirm('Открыть данные из ссылки? Ваши текущие конфеты, рецепты и предметы будут заменены.')) return
+  askBeforeLoading = true
+  replaceState(parsed)
+  note('Данные из ссылки загружены')
+}
+
 onMounted(() => {
+  loadShared()
+  window.addEventListener('hashchange', loadShared)
   window.addEventListener('paste', onPaste)
   window.addEventListener('dragenter', onDragEnter)
   window.addEventListener('dragleave', onDragLeave)
@@ -63,6 +110,7 @@ onMounted(() => {
   window.addEventListener('drop', onDrop)
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', loadShared)
   window.removeEventListener('paste', onPaste)
   window.removeEventListener('dragenter', onDragEnter)
   window.removeEventListener('dragleave', onDragLeave)
@@ -113,6 +161,9 @@ function reset() {
         <button class="tool-btn" title="Распознать скриншот лавки из игры (можно просто нажать Ctrl+V или перетащить картинку)" @click="shotInput?.click()">
           Скриншот
         </button>
+        <button class="tool-btn" title="Скопировать ссылку на страницу с вашими конфетами, рецептами и предметами" @click="share">
+          Поделиться
+        </button>
         <button class="tool-btn" title="Сохранить в файл" @click="exportState">Экспорт</button>
         <button class="tool-btn" title="Загрузить из файла" @click="fileInput?.click()">Импорт</button>
         <button class="tool-btn" title="Сбросить к значениям по умолчанию" @click="reset">Сброс</button>
@@ -144,6 +195,9 @@ function reset() {
 
     <ScreenshotImport />
     <div v-if="dragging" class="drop-hint">Отпустите скриншот лавки</div>
+    <Transition name="toast">
+      <div v-if="shareNote" class="toast" role="status">{{ shareNote }}</div>
+    </Transition>
 
     <footer class="foot">
       Скриншот лавки из игры можно вставить на страницу (Ctrl+V) или перетащить — конфеты, рецепты и цены заполнятся сами.

@@ -38,10 +38,17 @@ export function parseState(raw: unknown): AppState | null {
   }
 }
 
+/** true when the browser already had the user's own data (opening a shared link should then ask first). */
+export let hadSavedState = false
+
 function load(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return parseState(JSON.parse(raw)) ?? defaultState()
+    const parsed = raw ? parseState(JSON.parse(raw)) : null
+    if (parsed) {
+      hadSavedState = true
+      return parsed
+    }
   } catch {
     /* storage unavailable or corrupt */
   }
