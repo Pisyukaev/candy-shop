@@ -81,6 +81,10 @@ img { user-select: none; }
 .tool-btn:hover { border-color: var(--brass-hi); color: var(--cream); }
 .tool-btn--on { background: linear-gradient(#6e5d47, #4d3f31); border-color: var(--brass-hi); color: var(--cream); }
 .tool-btn--lang { min-width: 44px; font-weight: 700; letter-spacing: 0.05em; }
+.toolbar__row { display: flex; gap: 6px; }
+.toolbar__row .tool-btn--lang { flex: 1; }
+.tool-btn--icon { display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px; }
+.tool-btn--icon svg { width: 16px; height: 16px; display: block; }
 
 /* ---------- layout ---------- */
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 600px; gap: 28px; margin-top: 18px; align-items: start; }
