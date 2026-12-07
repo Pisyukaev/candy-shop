@@ -157,5 +157,6 @@ describe('recognizeShop', () => {
     expect(p.recipes).toEqual(expected.recipes)
     expect(p.items).toEqual(expected.items)
     expect(Math.abs(p.iconSize - S)).toBeLessThan(4)
-  })
+    // full template matching over a 1200×600 picture: ~1.5 s locally, 4–5 s on GitHub Actions runners
+  }, 30_000)
 })
