@@ -103,7 +103,6 @@ npm run build    # build to dist/ (works on any static hosting)
   opening such a link loads the data (asking first if the browser already has its own).
 - `src/i18n.ts` — Russian and English texts.
 - `src/components/` — item slots, priority panel, cauldron, recipes, plan.
-- `legacy/` — the first version as a single HTML file.
 
 ---
 
