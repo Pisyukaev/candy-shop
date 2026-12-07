@@ -26,7 +26,11 @@ function apply() {
 </script>
 
 <template>
-  <div class="recipe" :class="{ 'recipe--lit': affordable}">
+  <div class="recipe" :class="{ 'recipe--lit': affordable, 'recipe--editing': editing }">
+    <div v-if="editing" class="recipe__edit">
+      <span class="recipe__num">{{ t().recipeN(index + 1) }}</span>
+      <button class="btn-link btn-link--danger" @click="emit('remove')">{{ t().delete }}</button>
+    </div>
     <CandyRow v-model="recipe.in" class="recipe__side recipe__side--in" :have="state.inventory" :editable="editing" :empty="t().empty" />
     <button
       class="arrow-btn"
@@ -39,9 +43,5 @@ function apply() {
     </button>
     <CandyRow v-model="recipe.out" class="recipe__side" :editable="editing" :empty="t().empty" />
     <span v-if="usedInPlan && !editing" class="recipe__plan" :title="t().usedInPlan(usedInPlan)">×{{ usedInPlan }}</span>
-    <div v-if="editing" class="recipe__edit">
-      <span class="recipe__num">{{ t().recipeN(index + 1) }}</span>
-      <button class="btn-link btn-link--danger" @click="emit('remove')">{{ t().delete }}</button>
-    </div>
   </div>
 </template>

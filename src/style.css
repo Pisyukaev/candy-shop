@@ -338,7 +338,18 @@ img { user-select: none; }
   color: #1d1626; background: linear-gradient(#e7d3a4, #b59766);
 }
 .wood-caption .recipe__plan { position: static; margin-left: 6px; }
-.recipe__edit { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-soft); padding: 4px 0 2px; }
+/* edit mode: every recipe is a framed card with its title bar on top */
+.recipe--editing {
+  --pad: 10px;
+  padding: 0 var(--pad) var(--pad); margin-bottom: 14px;
+  border: 1px solid #ffffff24; border-radius: 6px; box-shadow: 0 3px 8px #0007;
+}
+.recipe__edit {
+  grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; justify-content: space-between;
+  margin: 0 calc(-1 * var(--pad)) 4px; padding: 4px var(--pad);
+  font-size: 13px; color: var(--ink-soft);
+  background: #0000004d; border-bottom: 1px solid #ffffff1a; border-radius: 5px 5px 0 0;
+}
 .recipe__num { color: var(--cream); font-weight: 700; }
 
 .arrow-btn {
@@ -533,6 +544,7 @@ img { user-select: none; }
   .inv-steppers { gap: 5px; }
   .recipe { grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); gap: 4px; padding: 6px; }
   .recipe .candy { width: 30px; height: 30px; }
+  .recipe.recipe--editing { --pad: 6px; padding: 0 var(--pad) var(--pad); }
   .candy-row { justify-content: center; }
   .candy-row--edit .candy-row__icons { min-width: 0; }
   .palette { flex-wrap: wrap; justify-content: center; }
