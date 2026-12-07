@@ -93,14 +93,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             </ul>
 
             <label class="shot__part" :class="{ 'shot__part--off': !useInventory }">
-              <input v-model="useInventory" type="checkbox" :disabled="!result.inventory" />
+              <input v-model="useInventory" class="checkbox" type="checkbox" :disabled="!result.inventory" />
               <span class="shot__label">{{ t().yourCandies }}</span>
               <CandyRow v-if="result.inventory" :model-value="result.inventory" :size="24" :empty="t().empty" />
               <span v-else class="shot__none">{{ t().notFound }}</span>
             </label>
 
             <label class="shot__part" :class="{ 'shot__part--off': !useRecipes }">
-              <input v-model="useRecipes" type="checkbox" :disabled="!result.recipes.length" />
+              <input v-model="useRecipes" class="checkbox" type="checkbox" :disabled="!result.recipes.length" />
               <span class="shot__label">{{ t().weekRecipes }}</span>
               <span v-if="!result.recipes.length" class="shot__none">{{ t().notFound }}</span>
             </label>
@@ -113,7 +113,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             </ol>
 
             <label class="shot__part" :class="{ 'shot__part--off': !useItems }">
-              <input v-model="useItems" type="checkbox" :disabled="!result.items.length" />
+              <input v-model="useItems" class="checkbox" type="checkbox" :disabled="!result.items.length" />
               <span class="shot__label">{{ t().itemsLabel }}</span>
               <span v-if="!result.items.length" class="shot__none">{{ t().notFound }}</span>
             </label>

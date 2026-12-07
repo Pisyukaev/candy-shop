@@ -4,6 +4,7 @@ import CandyIcon from './CandyIcon.vue'
 import CandyStepper from './CandyStepper.vue'
 import RecipeRow from './RecipeRow.vue'
 import CustomRecipeRow from './CustomRecipeRow.vue'
+import NumberField from './NumberField.vue'
 import cauldron from '../assets/ui/cauldron.webp'
 import { CANDY_TYPES, total, zeros } from '../domain/candies'
 import { addRecipe, checkpoint, state } from '../store'
@@ -98,9 +99,9 @@ const change = (t: number, d: number) => {
     <CustomRecipeRow />
 
     <div v-if="editing" class="cauldron__settings">
-      <label>{{ t().capacity }} <input v-model.number="state.capacity" class="field field--num" type="number" min="1" max="99" /></label>
-      <label :title="t().maxExchangesTitle">{{ t().maxExchanges }} <input v-model.number="state.maxExchanges" class="field field--num" type="number" min="1" max="80" /></label>
-      <label class="check"><input v-model="state.autoSolve" type="checkbox" /> {{ t().autoSolve }}</label>
+      <NumberField v-model="state.capacity" :label="t().capacity" :min="1" :max="99" />
+      <NumberField v-model="state.maxExchanges" :label="t().maxExchanges" :title="t().maxExchangesTitle" :min="1" :max="80" />
+      <label class="check"><input v-model="state.autoSolve" class="checkbox" type="checkbox" /> {{ t().autoSolve }}</label>
     </div>
   </aside>
 </template>

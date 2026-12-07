@@ -81,6 +81,8 @@ const ru = {
   // candies
   add: (name: string) => `Добавить: ${name}`,
   remove: (name: string) => `Убрать: ${name}`,
+  decrease: (name: string) => `Уменьшить: ${name}`,
+  increase: (name: string) => `Увеличить: ${name}`,
   slotRemove: (name: string) => `${name} — клик, чтобы убрать`,
 
   // cauldron
@@ -268,6 +270,8 @@ const en: Messages = {
 
   add: (name) => `Add: ${name}`,
   remove: (name) => `Remove: ${name}`,
+  decrease: (name) => `Decrease: ${name}`,
+  increase: (name) => `Increase: ${name}`,
   slotRemove: (name) => `${name} — click to remove`,
 
   candiesLabel: 'candies',
