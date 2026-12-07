@@ -4,9 +4,9 @@ import type { CandyVector, Recipe, ShopItem, SolverInput } from './types'
 
 // order: nut, gear, bolt, spring, stone
 const v = (nut = 0, gear = 0, bolt = 0, spring = 0, stone = 0): CandyVector => [nut, gear, bolt, spring, stone]
-const recipe = (id: string, i: CandyVector, o: CandyVector, limit = 0): Recipe => ({ id, in: i, out: o, limit, enabled: true })
+const recipe = (id: string, i: CandyVector, o: CandyVector): Recipe => ({ id, in: i, out: o })
 const item = (id: string, cost: CandyVector, value = 1): ShopItem => ({ id, name: id, cost, value, enabled: true })
-const noCustom = { enabled: false, nIn: 3, nOut: 1, limit: 0 }
+const noCustom = { nIn: 0, nOut: 0 }
 
 const base = (over: Partial<SolverInput>): SolverInput => ({
   inventory: v(),
@@ -60,21 +60,10 @@ describe('solve', () => {
     expect(solve(input).boughtItemIds).toEqual(['dear'])
   })
 
-  it('respects recipe use limits', () => {
-    const input = base({
-      inventory: v(2),
-      recipes: [recipe('r', v(1), v(0, 1), 1)],
-      items: [item('x', v(0, 2))],
-    })
-    const r = solve(input)
-    expect(r.items.x.reachable).toBe(false)
-    expect(r.complete).toBe(true)
-  })
-
   it('uses the any-to-any custom recipe', () => {
     const input = base({
       inventory: v(3),
-      custom: { enabled: true, nIn: 3, nOut: 1, limit: 0 },
+      custom: { nIn: 3, nOut: 1 },
       items: [item('x', v(0, 0, 0, 0, 1))],
     })
     const r = solve(input)
@@ -137,7 +126,7 @@ describe('solve', () => {
         recipe('r3', v(2, 0, 0, 0, 1), v(0, 4)),
         recipe('r4', v(2, 0, 2), v(0, 0, 0, 2, 2)),
       ],
-      custom: { enabled: true, nIn: 3, nOut: 1, limit: 0 },
+      custom: { nIn: 3, nOut: 1 },
       items: [item('armor', v(0, 1, 0, 3)), item('ire', v(2, 3, 4, 0, 3)), item('fire', v(1, 1, 0, 1, 1))],
     })
     const r = solve(input)
@@ -150,27 +139,16 @@ describe('solve', () => {
   })
 
   it('falls back to string keys when the state space does not fit a safe integer', () => {
-    // capacity 5000 and limits of 1000 make the mixed-radix key exceed 2^53
+    // capacity 2^20 over five candy types makes the mixed-radix key exceed 2^53
     const input = base({
       inventory: v(2, 0, 2),
-      capacity: 5000,
-      recipes: [recipe('r', v(2, 0, 2), v(0, 0, 0, 2, 2), 1000), recipe('s', v(0, 0, 0, 1, 1), v(0, 1), 1000)],
+      capacity: 2 ** 20,
+      recipes: [recipe('r', v(2, 0, 2), v(0, 0, 0, 2, 2)), recipe('s', v(0, 0, 0, 1, 1), v(0, 1))],
       items: [item('x', v(0, 1, 0, 1, 1))],
     })
     const r = solve(input)
     expect(r.boughtItemIds).toEqual(['x'])
     expect(r.exchanges).toBe(2)
     replay(input, r.plan)
-  })
-
-  it('respects recipe limits with numeric keys', () => {
-    const input = base({
-      inventory: v(4),
-      recipes: [recipe('r', v(1), v(0, 1), 2)],
-      items: [item('x', v(0, 3))],
-    })
-    const r = solve(input)
-    expect(r.items.x.reachable).toBe(false)
-    expect(r.complete).toBe(true)
   })
 })

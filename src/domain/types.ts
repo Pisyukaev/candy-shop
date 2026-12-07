@@ -5,17 +5,12 @@ export interface Recipe {
   id: string
   in: CandyVector
   out: CandyVector
-  /** How many more times the recipe can be used; 0 = unlimited. */
-  limit: number
-  enabled: boolean
 }
 
 /** "Свой рецепт": N identical candies of any type → M candies of any other type. */
 export interface CustomRecipe {
-  enabled: boolean
   nIn: number
   nOut: number
-  limit: number
 }
 
 /** One of the (up to 3) items the player wants — only its price in candies matters. */

@@ -21,7 +21,7 @@ Free · runs in your browser · nothing to install · English & Russian
 ## Why
 
 In the Dark Carnival candy shop every item costs a specific set of candies, and the weekly recipes let you
-trade some candies for others. With five candy types, four recipes (some of them limited), a custom
+trade some candies for others. With five candy types, four recipes, a custom
 "3 identical → 1 of any" recipe and up to three items on the shelf, it's hard to tell in your head:
 
 - **Can I afford this item at all** with the candies I have?
@@ -63,7 +63,7 @@ the plan recalculates on the fly. Any mistake can be undone.
 - 🧭 **Shortest path** to the priority item, or the closest you can get if it's out of reach
 - 📋 **Full exchange plan** for up to three items, with the candies left after every step
 - 🍬 **Game-like cauldron** — add/remove candies, make exchanges right in the calculator
-- ⚙️ **Editable recipes**, limits, cauldron capacity and search depth (✎ Recipes)
+- ⚙️ **Editable recipes**, cauldron capacity and search depth (✎ Recipes)
 - 🔗 **Share** — one link with your candies, recipes and items
 - ↶ **Undo** for any change, data saved in your browser
 - 🌐 **English and Russian** interface
@@ -90,7 +90,7 @@ npm run build    # build to dist/ (works on any static hosting)
 
 ### Project structure
 
-- `src/domain/solver.ts` — search over states (candies + bought items + uses of limited recipes),
+- `src/domain/solver.ts` — search over states (candies + bought items),
   BFS by the number of exchanges; runs in a Web Worker (`src/workers/solver.worker.ts`).
 - `src/domain/screenshot.ts` — screenshot recognition: finds candy icons by template matching
   (normalized correlation, scale search) and parses the shop layout. Templates are cut from the reference

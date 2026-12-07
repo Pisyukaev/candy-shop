@@ -4,7 +4,6 @@ import CandySelect from './CandySelect.vue'
 import { K, total } from '../domain/candies'
 import { applyStep, state } from '../store'
 import { CUSTOM_IN, CUSTOM_OUT } from '../domain/defaults'
-import { editing } from '../ui'
 import { t } from '../i18n'
 
 const from = ref(0)
@@ -15,7 +14,6 @@ watch(from, (f) => {
 
 const affordable = computed(
   () =>
-    state.custom.enabled &&
     from.value !== to.value &&
     state.inventory[from.value] >= CUSTOM_IN &&
     total(state.inventory) - CUSTOM_IN + CUSTOM_OUT <= state.capacity,
@@ -32,7 +30,7 @@ function apply() {
 </script>
 
 <template>
-  <div class="custom" :class="{ 'custom--off': !state.custom.enabled }">
+  <div class="custom">
     <CandySelect v-model="from" :label="t().give" :count="CUSTOM_IN" dim-by-inventory />
     <button
       class="arrow-btn arrow-btn--box"
@@ -44,10 +42,6 @@ function apply() {
       <span />
     </button>
     <CandySelect v-model="to" :label="t().get" :count="CUSTOM_OUT" :disabled-value="from" />
-  </div>
-  <div v-if="editing" class="custom__edit">
-    <label class="check"><input v-model="state.custom.enabled" type="checkbox" /> {{ t().active }}</label>
-    <label :title="t().limitTitle">{{ t().limit }} <input v-model.number="state.custom.limit" class="field field--num" type="number" min="0" max="20" /></label>
   </div>
   <p class="hint">{{ t().customHint }}</p>
 </template>

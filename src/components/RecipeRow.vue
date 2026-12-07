@@ -13,7 +13,6 @@ const emit = defineEmits<{ remove: [] }>()
 const affordable = computed(() => {
   const r = props.recipe
   return (
-    r.enabled &&
     total(r.in) > 0 &&
     covers(state.inventory, r.in) &&
     total(state.inventory) - total(r.in) + total(r.out) <= state.capacity
@@ -27,7 +26,7 @@ function apply() {
 </script>
 
 <template>
-  <div class="recipe" :class="{ 'recipe--lit': affordable, 'recipe--off': !recipe.enabled }">
+  <div class="recipe" :class="{ 'recipe--lit': affordable}">
     <CandyRow v-model="recipe.in" class="recipe__side recipe__side--in" :have="state.inventory" :editable="editing" :empty="t().empty" />
     <button
       class="arrow-btn"
@@ -42,10 +41,6 @@ function apply() {
     <span v-if="usedInPlan && !editing" class="recipe__plan" :title="t().usedInPlan(usedInPlan)">×{{ usedInPlan }}</span>
     <div v-if="editing" class="recipe__edit">
       <span class="recipe__num">{{ t().recipeN(index + 1) }}</span>
-      <label class="check"><input v-model="recipe.enabled" type="checkbox" /> {{ t().active }}</label>
-      <label :title="t().recipeLimitTitle">
-        {{ t().limit }} <input v-model.number="recipe.limit" class="field field--num" type="number" min="0" max="20" />
-      </label>
       <button class="btn-link btn-link--danger" @click="emit('remove')">{{ t().delete }}</button>
     </div>
   </div>

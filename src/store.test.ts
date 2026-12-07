@@ -36,7 +36,6 @@ describe('store', () => {
     replaceState(defaultState())
     state.inventory = [2, 0, 0, 0, 0]
     state.recipes = []
-    state.custom.enabled = false
     state.items[0].cost = [1, 0, 0, 0, 0]
     state.items[1].cost = [1, 0, 0, 0, 0]
     state.items[2].cost = [2, 0, 0, 0, 0]
@@ -68,13 +67,13 @@ describe('store', () => {
     expect(undo()).toBe(false)
   })
 
-  it('undoes an exhausted limited recipe and steps in reverse order', () => {
+  it('undoes an exchange and steps in reverse order', () => {
     while (undo());
     replaceState(defaultState())
     state.inventory = [2, 0, 0, 0, 0]
-    state.recipes = [{ id: 'r', in: [1, 0, 0, 0, 0], out: [0, 1, 0, 0, 0], limit: 1, enabled: true }]
+    state.recipes = [{ id: 'r', in: [1, 0, 0, 0, 0], out: [0, 1, 0, 0, 0] }]
     applyStep({ kind: 'exchange', recipeId: 'r', in: [1, 0, 0, 0, 0], out: [0, 1, 0, 0, 0], after: [] })
-    expect(state.recipes[0]).toMatchObject({ limit: 0, enabled: false })
+    expect(state.inventory).toEqual([1, 1, 0, 0, 0])
     checkpoint('clear')
     state.inventory = [0, 0, 0, 0, 0]
     resetState()
@@ -85,6 +84,5 @@ describe('store', () => {
     expect(state.inventory).toEqual([1, 1, 0, 0, 0])
     undo()
     expect(state.inventory).toEqual([2, 0, 0, 0, 0])
-    expect(state.recipes[0]).toMatchObject({ limit: 1, enabled: true })
   })
 })

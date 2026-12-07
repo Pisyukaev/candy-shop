@@ -28,12 +28,8 @@ export function parseState(raw: unknown): AppState | null {
     capacity: Number(s.capacity) || 30,
     maxExchanges: Number(s.maxExchanges) || 40,
     autoSolve: s.autoSolve !== false,
-    recipes: s.recipes.map((r) => ({ id: r.id || uid(), in: r.in, out: r.out, limit: Number(r.limit) || 0, enabled: r.enabled !== false })),
-    custom: {
-      ...defaultState().custom,
-      enabled: s.custom.enabled !== false,
-      limit: Number(s.custom.limit) || 0,
-    },
+    recipes: s.recipes.map((r) => ({ id: r.id || uid(), in: r.in, out: r.out })),
+    custom: defaultState().custom,
     items,
     priorityId,
   }
@@ -106,7 +102,7 @@ export function resetState() {
 }
 
 export function addRecipe() {
-  state.recipes.push({ id: uid(), in: zeros(), out: zeros(), limit: 0, enabled: true })
+  state.recipes.push({ id: uid(), in: zeros(), out: zeros() })
 }
 
 export const priorityItem = () => state.items.find((i) => i.id === state.priorityId && total(i.cost) > 0) ?? null
@@ -134,21 +130,14 @@ export function solverInput(): SolverInput {
   )
 }
 
-/** The player performed this step in the game: update inventory and remaining uses. */
+/** The player performed this step in the game: update the inventory (and free the item slot after a purchase). */
 export function applyStep(step: PlanStep) {
   checkpoint(step.kind === 'buy' ? 'buy' : 'step')
   const sIn = step.kind === 'buy' ? step.cost : step.in
   const sOut = step.kind === 'buy' ? zeros() : step.out
   state.inventory = state.inventory.map((n, t) => n - sIn[t] + sOut[t])
   if (state.inventory.some((n) => n < 0)) state.inventory = state.inventory.map((n) => Math.max(0, n))
-  if (step.kind === 'exchange') {
-    const limited = step.recipeId === 'custom' ? state.custom : state.recipes.find((r) => r.id === step.recipeId)
-    if (limited && limited.limit > 0) {
-      limited.limit -= 1
-      // limit 0 means "unlimited", so an exhausted recipe is switched off instead
-      if (limited.limit === 0) limited.enabled = false
-    }
-  } else {
+  if (step.kind === 'buy') {
     // obtained: free the slot for the next item
     const item = state.items.find((i) => i.id === step.itemId)
     if (item) item.cost = zeros()
@@ -176,7 +165,7 @@ export function applyScreenshot(data: ScreenshotData) {
     state.capacity = Math.max(state.capacity, total(state.inventory))
   }
   if (data.recipes) {
-    state.recipes = data.recipes.map((r) => ({ id: uid(), in: r.in.slice(), out: r.out.slice(), limit: 0, enabled: true }))
+    state.recipes = data.recipes.map((r) => ({ id: uid(), in: r.in.slice(), out: r.out.slice() }))
   }
   if (data.items) {
     state.items = Array.from({ length: ITEM_SLOTS }, (_, i) => {

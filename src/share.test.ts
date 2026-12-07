@@ -6,8 +6,6 @@ describe('share link', () => {
   it('round-trips the state (ids are regenerated, priority kept by slot)', async () => {
     const s = defaultState()
     s.inventory = [5, 0, 2, 1, 7]
-    s.recipes[1].limit = 2
-    s.recipes[2].enabled = false
     s.items[1].name = 'Аркана'
     s.priorityId = s.items[1].id
 

@@ -105,10 +105,6 @@ const ru = {
   doExchange: 'Сделать этот обмен',
   doExchangeLong: 'Сделать этот обмен (обновит ваши конфеты)',
   notEnough: 'Не хватает конфет',
-  active: 'активен',
-  limit: 'лимит',
-  limitTitle: '0 = без ограничений',
-  recipeLimitTitle: 'Сколько раз ещё можно использовать. 0 = без ограничений',
   customHint: '3 одинаковые конфеты → 1 любая другая. Калькулятор сам перебирает все варианты.',
   empty: 'пусто',
   nothing: 'ничего',
@@ -203,7 +199,7 @@ const ru = {
   nameNotRead: 'название не прочитано',
   readingName: 'читаю название…',
   shotHint:
-    '«Свой рецепт» и ограничения рецептов не меняются. Названия прочитаны автоматически — поправьте, если ' +
+    '«Свой рецепт» не меняется. Названия прочитаны автоматически — поправьте, если ' +
     'есть опечатки. При первом распознавании загружается модуль чтения текста (несколько мегабайт).',
   cancel: 'Отмена',
   apply: 'Применить',
@@ -294,10 +290,6 @@ const en: Messages = {
   doExchange: 'Make this exchange',
   doExchangeLong: 'Make this exchange (updates your candies)',
   notEnough: 'Not enough candies',
-  active: 'active',
-  limit: 'limit',
-  limitTitle: '0 = unlimited',
-  recipeLimitTitle: 'How many more times it can be used. 0 = unlimited',
   customHint: '3 identical candies → 1 of any other type. The calculator tries every option by itself.',
   empty: 'empty',
   nothing: 'nothing',
@@ -387,7 +379,7 @@ const en: Messages = {
   nameNotRead: "name couldn't be read",
   readingName: 'reading the name…',
   shotHint:
-    'The custom recipe and recipe limits are not changed. Names are read automatically — fix them if there are ' +
+    'The custom recipe is not changed. Names are read automatically — fix them if there are ' +
     'typos. The first recognition downloads the text reading module (a few megabytes).',
   cancel: 'Cancel',
   apply: 'Apply',

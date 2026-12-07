@@ -24,12 +24,12 @@ export function defaultState(): AppState {
     maxExchanges: 40,
     autoSolve: true,
     recipes: [
-      { id: uid(), in: vec({ stone: 2, spring: 2 }), out: vec({ nut: 1, bolt: 3 }), limit: 0, enabled: true },
-      { id: uid(), in: vec({ bolt: 2, spring: 2 }), out: vec({ nut: 4 }), limit: 0, enabled: true },
-      { id: uid(), in: vec({ nut: 2, stone: 1 }), out: vec({ gear: 4 }), limit: 0, enabled: true },
-      { id: uid(), in: vec({ nut: 2, bolt: 2 }), out: vec({ stone: 2, spring: 2 }), limit: 0, enabled: true },
+      { id: uid(), in: vec({ stone: 2, spring: 2 }), out: vec({ nut: 1, bolt: 3 }) },
+      { id: uid(), in: vec({ bolt: 2, spring: 2 }), out: vec({ nut: 4 }) },
+      { id: uid(), in: vec({ nut: 2, stone: 1 }), out: vec({ gear: 4 }) },
+      { id: uid(), in: vec({ nut: 2, bolt: 2 }), out: vec({ stone: 2, spring: 2 }) },
     ],
-    custom: { enabled: true, nIn: CUSTOM_IN, nOut: CUSTOM_OUT, limit: 0 },
+    custom: { nIn: CUSTOM_IN, nOut: CUSTOM_OUT },
     items,
     priorityId: null,
   }
